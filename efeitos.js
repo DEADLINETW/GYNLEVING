@@ -795,6 +795,8 @@
     const ehPenalidade = tipo === 'alerta' && titulo.includes('PENALIDADE');
     const ehNivel = tipo === 'nivel' && !!modal.querySelector('.nivel-anim');
     const ehRank = tipo === 'rank' && !!modal.querySelector('.rank-anim');
+    // [NOVO RECORDE]: aviso dourado com clarão (sem a explosão, que é exclusiva do nível)
+    const ehRecorde = tipo === 'recorde';
     // Cor do novo rank (vem da variável --cor-rank que o index.html coloca no aviso)
     const corRank = ehRank ? getComputedStyle(modal).getPropertyValue('--cor-rank').trim() : '';
     // Limpa classes de um aviso anterior
@@ -827,6 +829,7 @@
       clarao(false);
       if (completo()) explosaoNivel();
     }
+    if (ehRecorde) clarao(false);
     if (ehRank) {
       clarao(false, corRank || null);
       if (completo()) explosaoNivel(corRank || '#6fc3ff');

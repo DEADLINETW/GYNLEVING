@@ -518,6 +518,8 @@ html[data-efeitos="completo"] #modal.fx-nivel .nivel-anim {
 #modal.tipo-nivel   { --cor-moldura: #ffe6a6; --cor-moldura-brilho: rgba(255, 211, 106, .55); }
 #modal.tipo-sucesso { --cor-moldura: #a8ffd0; --cor-moldura-brilho: rgba(53, 224, 138, .5); }
 #modal.tipo-rank    { --cor-moldura: var(--cor-rank, #9ad8ff); --cor-moldura-brilho: var(--cor-rank-brilho, rgba(47, 140, 255, .6)); }
+/* Aviso [NOVO RECORDE]: moldura dourada */
+#modal.tipo-recorde { --cor-moldura: #ffe6a6; --cor-moldura-brilho: rgba(255, 211, 106, .55); }
 
 /* Os cantos: 8 retângulos finos (2 por canto) desenhados com gradientes, sem imagem */
 .fx-moldura {

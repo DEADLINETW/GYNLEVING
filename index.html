@@ -360,6 +360,13 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   cursor: pointer;
   position: relative;
   touch-action: manipulation;
+  padding: 0 2px;            /* 5 abas: pouca folga lateral para o rótulo caber */
+  white-space: nowrap;
+}
+/* Celulares estreitos (até 400px): rótulos um pouco menores e sem espaçamento extra,
+   para "INVENTÁRIO" caber em 1/5 da tela de 360px */
+@media (max-width: 400px) {
+  #nav button { font-size: 9px; letter-spacing: 0; }
 }
 /* Área do ícone SVG: centraliza e reserva o espaço do desenho de 24px */
 #nav button .icone { display: flex; justify-content: center; align-items: center; height: 26px; margin-bottom: 2px; }
@@ -510,6 +517,147 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .ed-item-topo .acoes { display: flex; gap: 6px; }
 #editor-plano select { font-size: 16px; padding: 0 6px; } /* textos longos cabem melhor */
 #editor-plano .grade-2 { gap: 8px; }
+
+/* ==========================================================
+   15. EVOLUÇÃO: RESUMO, CALENDÁRIO, RECORDES E GRÁFICOS
+   Cores dos gráficos (validadas contra o fundo escuro das janelas):
+   azul #2f8cff = treino/missão, verde #22b872 = recuperação,
+   vermelho #ff5a6a = falhou, cinza = descanso (neutro, "nada a fazer").
+   Verde x vermelho se confundem para daltônicos: por isso cada dia
+   também tem um símbolo próprio (✓, +, ×) e preenchimentos diferentes.
+   ========================================================== */
+/* Cartões de resumo (2 colunas) */
+.grade-resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { border: 1px solid #1d3a66; border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.tile .rotulo { margin: 0 0 2px; font-size: 12px; letter-spacing: .08em; }
+.tile-valor { display: block; font-family: var(--fonte-sistema); font-weight: 800; font-size: 24px; line-height: 1.25; color: var(--cor-nivel); text-shadow: 0 0 8px var(--brilho); }
+.tile-valor.valor-seq { color: var(--cor-seq); text-shadow: 0 0 8px rgba(255,154,60,.6); }
+.tile small { color: var(--suave); font-size: 14px; }
+/* Calendário: cabeçalho com mês e setas ‹ › */
+.cal-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cal-mes { font-family: var(--fonte-sistema); font-weight: 700; font-size: 14px; letter-spacing: .1em; color: var(--cor-nivel); text-align: center; }
+.cal-topo .btn-mini { min-width: 48px; min-height: 44px; font-size: 20px; }
+.cal-topo .btn-mini:disabled { opacity: .3; }
+/* Grade de 7 colunas (segunda a domingo) */
+.cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-sem { text-align: center; font-size: 13px; font-weight: 700; color: var(--suave); padding-bottom: 2px; }
+/* Um dia do mês (botão tocável) */
+.cal-dia {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  min-height: 36px;
+  border: 1px solid #16294a;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--suave);
+  font-family: var(--fonte-sistema);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cal-vazio { visibility: hidden; }                                 /* casas antes do dia 1 */
+/* Treino ou missão concluída: azul brilhante (preenchido) */
+.cal-dia.s-missao, .cal-dia.s-treino { background: #2f8cff; border-color: #2f8cff; color: #001024; box-shadow: 0 0 8px rgba(47,140,255,.55); }
+/* Descanso: cinza suave */
+.cal-dia.s-descanso { background: rgba(138,163,199,.14); border-color: transparent; color: #9fb0c8; }
+/* Dia de recuperação: verde (meio preenchido, com borda) */
+.cal-dia.s-recuperacao { background: rgba(34,184,114,.24); border-color: #22b872; color: #c9f5df; }
+/* Falhou (penalidade): só a borda em vermelho discreto */
+.cal-dia.s-falha { background: rgba(255,90,106,.06); border-color: rgba(255,90,106,.65); color: #ffb3ba; }
+/* Futuro e dias sem dados: apagados */
+.cal-dia.s-futuro { color: rgba(138,163,199,.3); border-color: #0f1d36; cursor: default; }
+.cal-dia.s-semdados, .cal-dia.s-antes { color: rgba(138,163,199,.5); border-color: #0f1d36; }
+/* Hoje ainda pendente: borda azul */
+.cal-dia.s-pendente { border-color: var(--borda); color: var(--texto); }
+/* Hoje: contorno claro por fora; dia selecionado: anel dourado */
+.cal-dia.hoje { outline: 2px solid var(--cor-nivel); outline-offset: 1px; }
+.cal-dia.sel { box-shadow: 0 0 0 2px var(--ouro), 0 0 10px rgba(255,211,106,.5); }
+/* Símbolo no canto (✓ missão, + recuperação, × falhou): identidade sem depender só da cor */
+.cal-dia .glifo { position: absolute; top: 1px; right: 3px; font-family: var(--fonte-texto); font-size: 11px; line-height: 1; }
+/* Pontinho embaixo: houve treino registrado naquele dia (ex.: treino extra num dia que falhou) */
+.cal-dia .ponto { position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+/* Legenda do calendário */
+.cal-legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 15px; color: var(--suave); }
+.cal-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legenda .cal-dia { width: 18px; min-height: 18px; height: 18px; font-size: 9px; cursor: default; }
+.cal-legenda .cal-dia .glifo { top: 0; right: 1px; font-size: 9px; }
+/* Na legenda, a casa "sem registro" não tem número: borda um pouco mais visível */
+.cal-legenda .cal-dia.s-semdados, .cal-legenda .cal-dia.s-antes { border-color: rgba(138,163,199,.4); }
+/* Detalhe do dia tocado */
+.cal-detalhe { margin-top: 10px; border-top: 1px solid #1d3a66; padding-top: 8px; }
+.cal-detalhe ul { margin: 4px 0 4px 18px; font-size: 16px; }
+/* Recordes pessoais */
+.recorde { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(29,58,102,.7); }
+.recorde > div { min-width: 0; }
+.recorde b { font-size: 17px; }
+.recorde small { display: block; color: var(--suave); font-size: 14px; }
+.rec-valor { font-family: var(--fonte-sistema); font-weight: 700; font-size: 14px; color: var(--ouro); white-space: nowrap; text-align: right; }
+.tag.recente { color: var(--ouro); border-color: rgba(255,211,106,.6); font-size: 12px; padding: 0 6px; margin-left: 4px; }
+/* Gráficos (SVG desenhado à mão, sem biblioteca) */
+.grafico { position: relative; margin-top: 8px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.g-grade { stroke: rgba(138,163,199,.16); stroke-width: 1; shape-rendering: crispEdges; }
+.g-base { stroke: rgba(138,163,199,.4); stroke-width: 1; shape-rendering: crispEdges; }
+.g-txt { fill: var(--suave); font-family: var(--fonte-texto); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+.g-rotulo { fill: var(--texto); font-family: var(--fonte-sistema); font-weight: 700; font-size: 10px; }
+.g-barra { fill: #2f8cff; transition: fill .15s; }
+.g-barra.ativa { fill: #8cc4ff; }
+.g-linha { fill: none; stroke: #2f8cff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.g-area { fill: rgba(47,140,255,.10); }
+/* Pontos com "anel" da cor do fundo (ficam legíveis em cima da linha) */
+.g-ponto { fill: #2f8cff; stroke: #0b1428; stroke-width: 2; }
+.g-ponto.ativa { fill: #8cc4ff; }
+.g-mira { stroke: rgba(230,240,255,.45); stroke-width: 1; shape-rendering: crispEdges; }
+.g-alvo { fill: transparent; cursor: pointer; }
+/* Dica (tooltip): valor em destaque, data embaixo */
+.g-dica { position: absolute; z-index: 2; pointer-events: none; background: #050a16; border: 1px solid var(--borda); border-radius: 6px; padding: 4px 8px; white-space: nowrap; box-shadow: 0 0 10px var(--brilho); transform: translate(-50%, -100%); }
+.g-dica[hidden] { display: none; }
+.g-dica b { display: block; font-family: var(--fonte-sistema); font-size: 13px; color: var(--texto); }
+.g-dica span { display: block; font-size: 14px; color: var(--suave); }
+/* Tabela de dados do gráfico (acessível sem tocar nas barras) */
+.tabela-graf { margin-top: 8px; font-size: 15px; }
+.tabela-graf summary { color: var(--suave); cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 700; }
+.tabela-graf table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.tabela-graf td, .tabela-graf th { padding: 3px 4px; border-bottom: 1px solid rgba(29,58,102,.6); text-align: left; font-weight: 600; }
+.tabela-graf th { color: var(--suave); font-size: 13px; letter-spacing: .06em; }
+.tabela-graf td:last-child, .tabela-graf th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+/* Animações dos gráficos e do calendário: só nos modos Completo/Leve (Desligado = parado) */
+html[data-efeitos="completo"] .animar .g-barra { transform-box: fill-box; transform-origin: 50% 100%; animation: g-crescer .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 18ms); }
+html[data-efeitos="completo"] .animar .g-linha { stroke-dasharray: 1; animation: g-tracar 1.1s ease-out both; }
+html[data-efeitos="completo"] .animar .g-area,
+html[data-efeitos="completo"] .animar .g-ponto { animation: g-surgir .6s ease-out .5s both; }
+html[data-efeitos="completo"] .animar .cal-grade .cal-dia { animation: g-surgir .4s ease-out both; animation-delay: calc(var(--i, 0) * 12ms); }
+html[data-efeitos="leve"] .animar .g-barra,
+html[data-efeitos="leve"] .animar .g-linha,
+html[data-efeitos="leve"] .animar .g-area,
+html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out both; }
+@keyframes g-crescer { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes g-tracar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes g-surgir { from { opacity: 0; } to { opacity: 1; } }
+
+/* ==========================================================
+   16. INVENTÁRIO (títulos) E AVISO DE NOVO RECORDE
+   ========================================================== */
+/* Barrinha de progresso do objetivo de um título bloqueado */
+.titulo-item .barra { height: 6px; margin: 5px 0 2px; }
+.titulo-item small { color: var(--suave); font-size: 14px; }
+.titulo-item.bloqueado { opacity: .6; }
+/* Linha "Título equipado" no Status */
+.linha-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.linha-titulo b { color: var(--ouro); font-size: 19px; }
+/* Espaço reservado das próximas etapas: discreto */
+.em-breve { opacity: .55; text-align: center; }
+/* Aviso [NOVO RECORDE]: dourado */
+#modal.tipo-recorde { border-color: var(--ouro); box-shadow: 0 0 26px rgba(255,211,106,.6), inset 0 0 20px rgba(255,211,106,.15); }
+#modal.tipo-recorde .janela-titulo { color: var(--ouro); text-shadow: 0 0 8px rgba(255,211,106,.6); }
+.recorde-aviso { text-align: center; margin: 10px 0; }
+.recorde-aviso .rec-nome { font-size: 20px; font-weight: 700; }
+.recorde-aviso .rec-num { display: block; font-family: var(--fonte-sistema); font-size: 34px; font-weight: 900; line-height: 1.2; color: var(--ouro); text-shadow: 0 0 14px rgba(255,211,106,.7); }
+.recorde-aviso + .recorde-aviso { border-top: 1px solid rgba(255,211,106,.25); padding-top: 10px; }
 </style>
 <!-- Efeitos visuais (holograma, fundo vivo, animações). Se faltar, o app funciona igual. -->
 <link rel="stylesheet" href="efeitos.css">
@@ -522,10 +670,10 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   <!-- Cada aba é uma seção; só a ativa fica visível -->
   <main>
     <section id="aba-status" class="aba"></section>
-    <section id="aba-missao" class="aba" hidden></section>
-    <section id="aba-treino" class="aba" hidden></section>
-    <section id="aba-historico" class="aba" hidden></section>
-    <section id="aba-config" class="aba" hidden></section>
+    <section id="aba-missoes" class="aba" hidden></section>
+    <section id="aba-evolucao" class="aba" hidden></section>
+    <section id="aba-inventario" class="aba" hidden></section>
+    <section id="aba-sistema" class="aba" hidden></section>
   </main>
 </div>
 
@@ -533,10 +681,10 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 <nav id="nav">
   <div class="nav-interno">
     <button data-acao="aba" data-aba="status"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path pathLength="1" d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><circle pathLength="1" cx="12" cy="9.5" r="2.2"/><path pathLength="1" d="M7.8 17c.6-2.4 2.3-3.6 4.2-3.6s3.6 1.2 4.2 3.6"/></svg></span>Status</button>
-    <button data-acao="aba" data-aba="missao"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle pathLength="1" cx="12" cy="12" r="5.5"/><circle pathLength="1" cx="12" cy="12" r="1"/><path pathLength="1" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>Missão</button>
-    <button data-acao="aba" data-aba="treino"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path pathLength="1" d="M7 6.5v11M17 6.5v11M4 9.5v5M20 9.5v5M7 12h10"/></svg></span>Treino</button>
-    <button data-acao="aba" data-aba="historico"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path pathLength="1" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path pathLength="1" d="M6.1 2.3v3.6h3.6"/><path pathLength="1" d="M12 7.5V12l3 2"/></svg></span>Histórico</button>
-    <button data-acao="aba" data-aba="config"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle pathLength="1" cx="12" cy="12" r="5.5"/><circle pathLength="1" cx="12" cy="12" r="2"/><path pathLength="1" d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M6.91 6.91L5.28 5.28M17.09 6.91l1.63-1.63M6.91 17.09l-1.63 1.63M17.09 17.09l1.63 1.63"/></svg></span>Config</button>
+    <button data-acao="aba" data-aba="missoes"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle pathLength="1" cx="12" cy="12" r="5.5"/><circle pathLength="1" cx="12" cy="12" r="1"/><path pathLength="1" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span>Missões</button>
+    <button data-acao="aba" data-aba="evolucao"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path pathLength="1" d="M3.5 3.5v17h17"/><path pathLength="1" d="M7 16l4-4.5 3 3 5.5-6.5"/><path pathLength="1" d="M15.5 8h4v4"/></svg></span>Evolução</button>
+    <button data-acao="aba" data-aba="inventario"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path pathLength="1" d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path pathLength="1" d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/><path pathLength="1" d="M7.8 4.9l8.4 4.8v3.2"/></svg></span>Inventário</button>
+    <button data-acao="aba" data-aba="sistema"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle pathLength="1" cx="12" cy="12" r="5.5"/><circle pathLength="1" cx="12" cy="12" r="2"/><path pathLength="1" d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M6.91 6.91L5.28 5.28M17.09 6.91l1.63-1.63M6.91 17.09l-1.63 1.63M17.09 17.09l1.63 1.63"/></svg></span>Sistema</button>
   </div>
 </nav>
 
@@ -560,7 +708,8 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 const CHAVE_ARMAZENAMENTO = 'sistemaTreino.dados';
 // Versão atual do formato dos dados (usada para migrações futuras)
 // v1 = missão genérica; v2 = plano semanal de treino (missão diária = treino do dia)
-const VERSAO_DADOS = 2;
+// v3 = diário de cada dia (calendário da Evolução) e XP ganho por dia (gráfico de XP)
+const VERSAO_DADOS = 3;
 // Teto de XP que os treinos podem render por dia (evita incentivar exagero)
 const TETO_XP_TREINO_DIA = 150;
 // XP de bônus por concluir toda a missão diária
@@ -838,19 +987,39 @@ const RANKS = [
   { rank: 'S', min: 70 }
 ];
 
-// Títulos desbloqueáveis: cada um tem um teste que recebe o estado
+// Títulos desbloqueáveis: cada um tem um teste que recebe o estado.
+// "progresso" (opcional) devolve [valor atual, meta] para a barrinha do objetivo no Inventário.
 const TITULOS = [
   { id: 'iniciante', nome: 'Iniciante', desc: 'Ativou o sistema.', teste: () => true },
-  { id: 'desperto', nome: 'Desperto', desc: 'Concluiu a primeira missão diária.', teste: e => e.estatisticas.missoesConcluidas >= 1 },
-  { id: 'disciplinado', nome: 'Disciplinado', desc: 'Alcançou 7 dias de sequência.', teste: e => e.melhorStreak >= 7 },
-  { id: 'inabalavel', nome: 'Inabalável', desc: 'Alcançou 30 dias de sequência.', teste: e => e.melhorStreak >= 30 },
-  { id: 'frequentador', nome: 'Frequentador do Ferro', desc: 'Registrou 10 treinos.', teste: e => e.estatisticas.treinosSalvos >= 10 },
-  { id: 'veterano', nome: 'Veterano', desc: 'Registrou 50 treinos.', teste: e => e.estatisticas.treinosSalvos >= 50 },
-  { id: 'ascendente', nome: 'Ascendente', desc: 'Chegou ao nível 10.', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 10 },
-  { id: 'elite', nome: 'Elite', desc: 'Chegou ao nível 35 (rank B).', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 35 },
-  { id: 'andarilho', nome: 'Andarilho', desc: 'Acumulou 42 km de cardio registrados.', teste: e => e.estatisticas.kmTotal >= 42 },
-  { id: 'redimido', nome: 'Redimido', desc: 'Cumpriu uma missão de penalidade.', teste: e => e.estatisticas.penalidadesCumpridas >= 1 }
+  { id: 'desperto', nome: 'Desperto', desc: 'Concluiu a primeira missão diária.', teste: e => e.estatisticas.missoesConcluidas >= 1, progresso: e => [e.estatisticas.missoesConcluidas, 1] },
+  { id: 'disciplinado', nome: 'Disciplinado', desc: 'Alcançou 7 dias de sequência.', teste: e => e.melhorStreak >= 7, progresso: e => [e.melhorStreak, 7] },
+  { id: 'inabalavel', nome: 'Inabalável', desc: 'Alcançou 30 dias de sequência.', teste: e => e.melhorStreak >= 30, progresso: e => [e.melhorStreak, 30] },
+  { id: 'frequentador', nome: 'Frequentador do Ferro', desc: 'Registrou 10 treinos.', teste: e => e.estatisticas.treinosSalvos >= 10, progresso: e => [e.estatisticas.treinosSalvos, 10] },
+  { id: 'veterano', nome: 'Veterano', desc: 'Registrou 50 treinos.', teste: e => e.estatisticas.treinosSalvos >= 50, progresso: e => [e.estatisticas.treinosSalvos, 50] },
+  { id: 'ascendente', nome: 'Ascendente', desc: 'Chegou ao nível 10.', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 10, progresso: e => [nivelDoXp(e.jogador.xpTotal).nivel, 10] },
+  { id: 'elite', nome: 'Elite', desc: 'Chegou ao nível 35 (rank B).', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 35, progresso: e => [nivelDoXp(e.jogador.xpTotal).nivel, 35] },
+  { id: 'andarilho', nome: 'Andarilho', desc: 'Acumulou 42 km de cardio registrados.', teste: e => e.estatisticas.kmTotal >= 42, progresso: e => [Math.floor(e.estatisticas.kmTotal), 42] },
+  { id: 'redimido', nome: 'Redimido', desc: 'Cumpriu uma missão de penalidade.', teste: e => e.estatisticas.penalidadesCumpridas >= 1, progresso: e => [e.estatisticas.penalidadesCumpridas, 1] }
 ];
+
+// Abas do app (barra de baixo) e nomes antigos que viraram as novas áreas
+const ABAS = ['status', 'missoes', 'evolucao', 'inventario', 'sistema'];
+const ABAS_ANTIGAS = { missao: 'missoes', treino: 'missoes', historico: 'evolucao', config: 'sistema', titulos: 'inventario' };
+
+// Situações possíveis de um dia no diário (calendário). Prioridade: um valor maior
+// nunca é trocado por um menor (ex.: um dia de missão concluída não vira "falhou").
+const PRIORIDADE_DIARIO = { descanso: 1, falha: 2, recuperacao: 3, missao: 4 };
+
+// Tipos de recorde pessoal (melhor marca de um exercício)
+//  carga = carga × reps (só quando a série tem kg) · reps = mais repetições numa série
+//  seg = maior tempo em segundos (pranchas) · km = maior distância · min = maior tempo em minutos
+const TIPOS_RECORDE = {
+  carga: { nome: 'Carga × reps', unidade: 'kg×reps' },
+  reps:  { nome: 'Repetições',   unidade: 'reps' },
+  seg:   { nome: 'Tempo',        unidade: 's' },
+  km:    { nome: 'Distância',    unidade: 'km' },
+  min:   { nome: 'Tempo',        unidade: 'min' }
+};
 
 
 /* =====================================================================
@@ -1001,7 +1170,10 @@ function estadoPadrao() {
     estatisticas: { missoesConcluidas: 0, treinosSalvos: 0, kmTotal: 0, penalidadesCumpridas: 0 },
     avisoMissaoVisto: '',        // última data em que o aviso de missão foi mostrado
     efeitos: efeitosPadrao(),    // efeitos visuais: 'completo', 'leve' ou 'desligado'
-    giroscopio: false            // inclinar janelas com o giroscópio do celular?
+    giroscopio: false,           // inclinar janelas com o giroscópio do celular?
+    diario: {},                  // situação de cada dia passado (data -> 'missao' | 'descanso' | 'recuperacao' | 'falha')
+    diarioDesde: hoje,           // a partir desta data o diário é completo (antes, o calendário reconstrói)
+    xpPorDia: {}                 // XP total ganho em cada data (gráfico de XP da Evolução)
   };
 }
 
@@ -1019,7 +1191,14 @@ let abaAtiva = 'status';     // aba visível no momento
 let bufferMissao = null;     // edição da missão personalizada em andamento (antes de salvar)
 let bufferPlano = null;      // edição de um dia do plano em andamento: { dia, dados } (antes de salvar)
 let diaEditorPlano = null;   // dia da semana aberto no editor do plano (null = hoje)
-let verSemana = false;       // aba Treino: lista da semana aberta?
+let verSemana = false;       // aba Missões: lista da semana aberta?
+// Controles da aba Evolução (não são salvos)
+let evoMes = null;           // mês aberto no calendário ('AAAA-MM'; null = mês atual)
+let evoDiaSel = null;        // dia tocado no calendário ('AAAA-MM-DD' ou null)
+let evoXpModo = 'dias';      // gráfico de XP: 'dias' (últimas 4 semanas) ou 'semanas' (últimas 12)
+let evoExercicio = null;     // recorde (chave "nome|tipo") escolhido no gráfico de evolução
+let evoPeriodo = 'tudo';     // período do gráfico do exercício: '90' dias ou 'tudo'
+let evoAnimar = false;       // anima gráficos/calendário no próximo desenho (só ao abrir a aba ou trocar opção)
 
 
 /* =====================================================================
@@ -1084,7 +1263,66 @@ function migrar(d) {
   // Dados antigos (sem efeitos visuais) ou valor inválido: usa o padrão, sem perder nada
   if (!MODOS_EFEITOS.includes(resultado.efeitos)) resultado.efeitos = base.efeitos;
   resultado.giroscopio = resultado.giroscopio === true;
+  // v2 -> v3: diário dos dias e XP por dia. Dados antigos não têm: reconstrói o que der
+  // a partir do histórico (sem apagar nada); daqui em diante o app grava dia a dia.
+  resultado.diario = limparDiario(d.diario);
+  resultado.xpPorDia = limparXpPorDia(d.xpPorDia);
+  const veioSemDiario = d.versao < 3 || !d.diario || typeof d.diario !== 'object';
+  if (veioSemDiario) reconstruirDiario(resultado);
+  if (d.versao < 3 || !d.xpPorDia || typeof d.xpPorDia !== 'object') reconstruirXpPorDia(resultado);
+  // Data a partir da qual o diário é completo (dados antigos: o último dia salvo; a virada preenche dali em diante)
+  resultado.diarioDesde = (typeof d.diarioDesde === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.diarioDesde))
+    ? d.diarioDesde : (veioSemDiario ? resultado.dia.data : (resultado.criadoEm || base.diarioDesde));
   return resultado;
+}
+
+// Valida o diário (só datas AAAA-MM-DD com situações conhecidas)
+function limparDiario(bruto) {
+  const limpo = {};
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return limpo;
+  for (const [data, sit] of Object.entries(bruto)) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data) && PRIORIDADE_DIARIO[sit]) limpo[data] = sit;
+  }
+  return limpo;
+}
+
+// Valida o XP por dia (só datas com números inteiros não negativos)
+function limparXpPorDia(bruto) {
+  const limpo = {};
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return limpo;
+  for (const [data, v] of Object.entries(bruto)) {
+    const n = Math.round(Number(v));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data) && Number.isFinite(n) && n > 0) limpo[data] = n;
+  }
+  return limpo;
+}
+
+// Reconstrói o diário de dados antigos: missões registradas, recuperações e a penalidade atual.
+// (Não sobrescreve o que já existir; dias que não dá para saber ficam "sem registro".)
+function reconstruirDiario(res) {
+  const marcar = (data, sit) => {
+    if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return;
+    const atual = res.diario[data];
+    if (!atual || PRIORIDADE_DIARIO[atual] < PRIORIDADE_DIARIO[sit]) res.diario[data] = sit;
+  };
+  for (const t of res.treinos) if (t && t.origem === 'missao') marcar(t.data, 'missao');
+  for (const r of res.recuperacoes) marcar(r, 'recuperacao');
+  if (res.penalidade && res.penalidade.dataFalha) marcar(res.penalidade.dataFalha, 'falha');
+}
+
+// Reconstrói o XP por dia de dados antigos: XP de cada treino + bônus da missão nos registros
+// automáticos da missão (+50; +20 se aquele dia da semana é descanso no plano). É uma estimativa:
+// penalidades e missões personalizadas antigas não deixaram registro com data.
+function reconstruirXpPorDia(res) {
+  for (const t of res.treinos) {
+    if (!t || typeof t.data !== 'string') continue;
+    let xp = Math.max(0, Number(t.xp) || 0);
+    if (t.origem === 'missao') {
+      const dia = res.plano[diaDaSemana(t.data)];
+      xp += dia && dia.tipo === 'descanso' ? BONUS_DESCANSO : BONUS_MISSAO;
+    }
+    if (xp > 0) res.xpPorDia[t.data] = (res.xpPorDia[t.data] || 0) + Math.round(xp);
+  }
 }
 
 // Controla para o aviso de erro de armazenamento aparecer só uma vez por sessão
@@ -1099,7 +1337,7 @@ function salvar() {
     // Mostra o aviso apenas na primeira falha (evita encher a fila de avisos)
     if (!erroArmazenamentoAvisado) {
       erroArmazenamentoAvisado = true;
-      mostrarAviso({ titulo: '[ERRO DE ARMAZENAMENTO]', tipo: 'alerta', html: '<p>Não foi possível salvar os dados neste aparelho/navegador (modo privado ou armazenamento bloqueado). Exporte um backup em Config.</p>' });
+      mostrarAviso({ titulo: '[ERRO DE ARMAZENAMENTO]', tipo: 'alerta', html: '<p>Não foi possível salvar os dados neste aparelho/navegador (modo privado ou armazenamento bloqueado). Exporte um backup em Sistema.</p>' });
     }
   }
 }
@@ -1234,6 +1472,9 @@ function ganharXp(qtd) {
   if (qtd <= 0) return;
   const antes = nivelDoXp(estado.jogador.xpTotal);
   estado.jogador.xpTotal += qtd;
+  // Guarda o XP ganho hoje (gráfico de XP da aba Evolução)
+  const hoje = estado.dia.data;
+  estado.xpPorDia[hoje] = (estado.xpPorDia[hoje] || 0) + Math.round(qtd);
   const depois = nivelDoXp(estado.jogador.xpTotal);
   if (depois.nivel > antes.nivel) {
     const rankAntes = rankDoNivel(antes.nivel);
@@ -1263,9 +1504,24 @@ function ganharXp(qtd) {
   }
 }
 
-// Remove XP (usado ao excluir um treino do histórico); nunca fica negativo
-function perderXp(qtd) {
-  estado.jogador.xpTotal = Math.max(0, estado.jogador.xpTotal - Math.max(0, qtd));
+// Remove XP (usado ao excluir um treino do histórico); nunca fica negativo.
+// "data" = dia em que aquele XP tinha sido ganho (padrão: hoje), para corrigir o gráfico de XP.
+function perderXp(qtd, data = estado.dia.data) {
+  const q = Math.max(0, Number(qtd) || 0);
+  estado.jogador.xpTotal = Math.max(0, estado.jogador.xpTotal - q);
+  if (estado.xpPorDia[data]) {
+    estado.xpPorDia[data] = Math.max(0, estado.xpPorDia[data] - Math.round(q));
+    if (!estado.xpPorDia[data]) delete estado.xpPorDia[data];
+  }
+}
+
+// Grava a situação de um dia no diário (calendário), respeitando a prioridade:
+// missão > recuperação > falhou > descanso (um dia nunca "piora" no diário)
+function marcarDiario(data, situacao) {
+  if (!PRIORIDADE_DIARIO[situacao] || typeof data !== 'string') return;
+  const atual = estado.diario[data];
+  if (atual && PRIORIDADE_DIARIO[atual] > PRIORIDADE_DIARIO[situacao]) return;
+  estado.diario[data] = situacao;
 }
 
 // Desbloqueia títulos cujos marcos foram atingidos
@@ -1278,7 +1534,7 @@ function verificarTitulos() {
         tipo: 'nivel',
         html: `<p class="voz ouro" style="text-align:center;font-size:20px">« ${esc(t.nome)} »</p>
                <p style="text-align:center">${esc(t.desc)}</p>
-               <p class="suave" style="text-align:center">Equipe o título na janela de Status.</p>`
+               <p class="suave" style="text-align:center">Equipe o título no Inventário.</p>`
       });
     }
   }
@@ -1487,7 +1743,13 @@ function processarVirada() {
   for (let data = d.data; data < hoje; data = somarDias(data, 1)) {
     const ehPrimeiro = data === d.data;              // único dia com progresso salvo
     const concluida = ehPrimeiro && d.concluida;      // missão daquele dia foi feita?
-    const descanso = ehDiaDescanso(data) || estado.recuperacoes.includes(data) || (ehPrimeiro && d.recuperacao);
+    const recuperacao = estado.recuperacoes.includes(data) || (ehPrimeiro && d.recuperacao);
+    const descanso = ehDiaDescanso(data) || recuperacao;
+    // Diário do calendário: guarda como cada dia terminou
+    if (concluida) marcarDiario(data, 'missao');
+    else if (recuperacao) marcarDiario(data, 'recuperacao');
+    else if (descanso) marcarDiario(data, 'descanso');
+    else marcarDiario(data, 'falha');
     if (concluida || descanso) continue;              // dia ok: sequência não quebra
     falhas++;
     ultimaFalha = data;
@@ -1518,6 +1780,10 @@ function processarVirada() {
   for (const data of Object.keys(estado.xpTreinoPorDia)) {
     if (data < somarDias(hoje, -7)) delete estado.xpTreinoPorDia[data];
   }
+  // XP por dia: o gráfico mostra no máximo 12 semanas; guarda ~1 ano e meio
+  for (const data of Object.keys(estado.xpPorDia)) {
+    if (data < somarDias(hoje, -550)) delete estado.xpPorDia[data];
+  }
   return true;
 }
 
@@ -1536,6 +1802,7 @@ function verificarMissaoPlano() {
   const treino = treinoDoDia(d.data);
   if (!missaoPlanoCompleta(treino)) return;
   d.concluida = true;
+  marcarDiario(d.data, 'missao'); // calendário: dia de missão concluída
   estado.streak++;
   estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
   estado.estatisticas.missoesConcluidas++;
@@ -1568,6 +1835,7 @@ function verificarMissaoPersonalizada() {
   const completa = estado.missao.every(i => (d.progresso[i.id] || 0) >= i.meta);
   if (!completa) return;
   d.concluida = true;
+  marcarDiario(d.data, 'missao'); // calendário: dia de missão concluída
   estado.streak++;
   estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
   estado.estatisticas.missoesConcluidas++;
@@ -1666,7 +1934,7 @@ function proximoAviso() {
     });
   });
   // Avisos de nível/título/rank (um único botão) fecham com um toque em qualquer lugar
-  if ((aviso.tipo === 'nivel' || aviso.tipo === 'rank') && aviso.botoes.length === 1) {
+  if ((aviso.tipo === 'nivel' || aviso.tipo === 'rank' || aviso.tipo === 'recorde') && aviso.botoes.length === 1) {
     const abertoEm = Date.now();
     modal.insertAdjacentHTML('beforeend', '<p class="dica-fechar">toque para continuar</p>');
     overlay.onclick = ev => {
@@ -1854,7 +2122,7 @@ function avisosDeAbertura() {
         { texto: 'Fechar', valor: false, classe: 'secundario' },
         { texto: 'Ver penalidade', valor: true, classe: 'perigo' }
       ]
-    }).then(v => { if (v) trocarAba('missao'); });
+    }).then(v => { if (v) trocarAba('missoes'); });
   }
   // 2) Aviso da missão do dia (uma vez por dia)
   if (estado.avisoMissaoVisto !== hoje) {
@@ -1883,7 +2151,7 @@ function avisosDeAbertura() {
           { texto: 'Depois', valor: false, classe: 'secundario' },
           { texto: 'Ver missão', valor: true, classe: 'primario' }
         ]
-      }).then(v => { if (v) trocarAba('missao'); });
+      }).then(v => { if (v) trocarAba('missoes'); });
     } else {
       const lista = estado.missao.map(i => `<li>${esc(i.nome)}: ${fmtNum(i.meta)} ${esc(i.unidade)}</li>`).join('');
       mostrarAviso({
@@ -1894,7 +2162,7 @@ function avisosDeAbertura() {
           { texto: 'Depois', valor: false, classe: 'secundario' },
           { texto: 'Ver missão', valor: true, classe: 'primario' }
         ]
-      }).then(v => { if (v) trocarAba('missao'); });
+      }).then(v => { if (v) trocarAba('missoes'); });
     }
   }
 }
@@ -1908,14 +2176,24 @@ function avisosDeAbertura() {
 function renderizar() {
   renderTopo();
   renderNav();
-  const mapa = { status: renderStatus, missao: renderMissao, treino: renderTreino, historico: renderHistorico, config: renderConfig };
+  const mapa = { status: renderStatus, missoes: renderMissoes, evolucao: renderEvolucao, inventario: renderInventario, sistema: renderSistema };
   (mapa[abaAtiva] || renderStatus)();
   fx('aposRender', abaAtiva); // anima números, barras e itens que mudaram
 }
 
+// Converte nomes antigos de aba ('missao', 'treino', 'historico', 'config') nos novos;
+// nome desconhecido volta para o Status (nunca quebra a tela)
+function normalizarAba(aba) {
+  const nome = ABAS_ANTIGAS[aba] || aba;
+  return ABAS.includes(nome) ? nome : 'status';
+}
+
 // Troca a aba visível
-function trocarAba(aba) {
+function trocarAba(abaPedida) {
+  const aba = normalizarAba(abaPedida);
   abaAtiva = aba;
+  // Gráficos e calendário da Evolução animam ao abrir a aba
+  if (aba === 'evolucao') evoAnimar = true;
   document.querySelectorAll('.aba').forEach(s => { s.hidden = s.id !== 'aba-' + aba; });
   renderizar();
   window.scrollTo(0, 0);
@@ -1935,13 +2213,13 @@ function renderTopo() {
      <div class="barra barra-topo" aria-hidden="true"><div class="barra-preench" data-fx-barra="xp-topo" data-fx-nivel="${info.nivel}" data-fx-xp="${estado.jogador.xpTotal}" style="width:${pct}%"></div></div>`;
 }
 
-// Destaca a aba ativa e marca a Missão quando há algo pendente
+// Destaca a aba ativa e marca Missões quando há algo pendente
 function renderNav() {
   const pendente = !!estado.penalidade || (!estado.dia.concluida && !missaoOpcionalHoje() && temMissaoHoje());
   document.querySelectorAll('#nav button').forEach(b => {
     b.classList.toggle('ativa', b.dataset.aba === abaAtiva);
     const marca = b.querySelector('.marca');
-    if (b.dataset.aba === 'missao') {
+    if (b.dataset.aba === 'missoes') {
       if (pendente && !marca) b.insertAdjacentHTML('beforeend', '<span class="marca"></span>');
       if (!pendente && marca) marca.remove();
     }
@@ -1956,9 +2234,8 @@ function renderStatus() {
   const pct = Math.min(100, Math.round((info.xpNoNivel / info.xpNecessario) * 100));
   const hoje = estado.dia.data;
   const xpHoje = estado.xpTreinoPorDia[hoje] || 0;
-  // Opções de título (apenas os desbloqueados)
-  const opcoesTitulo = TITULOS.filter(t => j.titulos.includes(t.id))
-    .map(t => `<option value="${t.id}" ${t.id === j.titulo ? 'selected' : ''}>${esc(t.nome)}</option>`).join('');
+  // Título equipado (o seletor fica no Inventário; aqui só aparece)
+  const tituloAtual = TITULOS.find(t => t.id === j.titulo) || TITULOS[0];
   // Texto do estado da missão de hoje
   let estadoMissao;
   if (estado.dia.concluida) estadoMissao = '<span class="voz ok">[CONCLUÍDA]</span>';
@@ -1980,7 +2257,7 @@ function renderStatus() {
       <span class="rotulo">XP — <span class="xp-num" data-contar="xp-nivel" data-fx-destaque="nao">${info.xpNoNivel}</span> / <span class="xp-num">${info.xpNecessario}</span></span>
       <div class="barra"><div class="barra-preench" data-fx-barra="xp" data-fx-nivel="${info.nivel}" data-fx-xp="${j.xpTotal}" style="width:${pct}%"></div></div>
       <span class="rotulo">Título equipado</span>
-      <select data-campo="titulo">${opcoesTitulo}</select>
+      <div class="linha-titulo"><b>« ${esc(tituloAtual.nome)} »</b><button class="btn-mini" data-acao="aba" data-aba="inventario">trocar</button></div>
       <div class="grade-2" style="margin-top:12px">
         <div class="caixa-valor"><span class="rotulo" style="margin:0">${ICONE_CHAMA(estado.streak > 0)}Sequência</span><span class="valor-grande valor-seq" data-contar="streak">${estado.streak}</span><small class="suave">dia(s)</small></div>
         <div class="caixa-valor"><span class="rotulo" style="margin:0">Melhor</span><span class="valor-grande valor-seq" data-contar="melhor-streak">${estado.melhorStreak}</span><small class="suave">dia(s)</small></div>
@@ -2000,22 +2277,56 @@ function renderStatus() {
       <div class="janela-titulo">[ HOJE ]</div>
       <p>Missão diária: ${estadoMissao}</p>
       ${estado.modoMissao === 'plano' ? `<p>Treino de hoje: <b>${esc(treinoDoDia(hoje).nome)}</b></p>` : ''}
+      <p>Missão de hoje: <b>${resumoMissaoHoje()}</b></p>
       <p>XP de treino hoje: <b>${xpHoje}</b> / ${TETO_XP_TREINO_DIA}</p>
-      ${estado.penalidade ? '<p class="voz ruim">[PENALIDADE PENDENTE] veja a aba Missão.</p>' : ''}
+      ${estado.penalidade ? '<p class="voz ruim">[PENALIDADE PENDENTE] veja a aba Missões.</p>' : ''}
       <p class="suave">Treinos registrados: ${estado.treinos.length} · XP total: <span data-contar="xp-total">${j.xpTotal}</span></p>
-    </div>
-
-    <div class="janela">
-      <div class="janela-titulo">[ TÍTULOS ]</div>
-      ${TITULOS.map(t => {
-        const tem = j.titulos.includes(t.id);
-        return `<div class="titulo-item ${tem ? '' : 'bloqueado'}">${tem ? '<span class="destaque">◆</span>' : '◇'} <b>${esc(t.nome)}</b> — ${esc(t.desc)}</div>`;
-      }).join('')}
+      <button class="btn primario" data-acao="aba" data-aba="missoes">Ir para Missões</button>
     </div>`;
 }
 
-// ---------- Aba MISSÃO ----------
-function renderMissao() {
+// Resumo curto da missão de hoje para o Status: "X/Y séries", "Descanso", "Recuperação"...
+function resumoMissaoHoje() {
+  const d = estado.dia;
+  if (estado.modoMissao === 'personalizada') {
+    // Missão personalizada: itens que chegaram à meta
+    const total = estado.missao.length;
+    const feitos = estado.missao.filter(i => (d.progresso[i.id] || 0) >= i.meta).length;
+    if (!total) return 'sem itens';
+    if (!d.concluida && d.recuperacao) return 'Recuperação';
+    return `${feitos}/${total} itens`;
+  }
+  const treino = treinoDoDia(d.data);
+  const total = treino.itens.reduce((s, it) => s + it.series, 0);
+  const feitas = treino.itens.reduce((s, it) => s + Math.min(it.series, seriesFeitas(it.id)), 0);
+  if (!d.concluida && d.recuperacao) return 'Recuperação';
+  // Descanso: só mostra "Descanso" se a atividade opcional ainda não começou
+  if (!d.concluida && treino.tipo === 'descanso' && !feitas) return 'Descanso';
+  if (!total) return 'Descanso';
+  return `${feitas}/${total} séries`;
+}
+
+// ---------- Aba MISSÕES (missão do dia + semana + treino extra) ----------
+function renderMissoes() {
+  const raiz = document.getElementById('aba-missoes');
+  // Guarda o que estava digitado no treino extra (a missão redesenha a aba a cada série marcada)
+  const guardados = {};
+  raiz.querySelectorAll('#novo-ex-nome, #novo-ex-cat, [data-campo-serie]').forEach(el => {
+    const card = el.closest('.card-ex');
+    const chave = el.id || `${card ? card.id + '|' + (card.dataset.nome || '') : ''}|${el.dataset.campoSerie}`;
+    guardados[chave] = el.value;
+  });
+  raiz.innerHTML = htmlMissao() + janelaSemana() + htmlTreinoExtra();
+  // Devolve os valores digitados (só se o mesmo campo ainda existe)
+  raiz.querySelectorAll('#novo-ex-nome, #novo-ex-cat, [data-campo-serie]').forEach(el => {
+    const card = el.closest('.card-ex');
+    const chave = el.id || `${card ? card.id + '|' + (card.dataset.nome || '') : ''}|${el.dataset.campoSerie}`;
+    if (chave in guardados) el.value = guardados[chave];
+  });
+}
+
+// HTML da missão do dia (penalidade, missão diária e dia de recuperação)
+function htmlMissao() {
   const d = estado.dia;
   const hoje = d.data;
   const p = estado.penalidade;
@@ -2059,7 +2370,7 @@ function renderMissao() {
       ${pode ? '' : '<p class="suave">Limite semanal atingido. Se estiver mal, descanse mesmo assim: a saúde vem antes da sequência.</p>'}
     </div>`;
   }
-  document.getElementById('aba-missao').innerHTML = html;
+  return html;
 }
 
 // Etiqueta do tipo de treino (escondida quando repete o nome, ex.: "HIIT + core")
@@ -2122,7 +2433,7 @@ function janelaMissaoPlano() {
     <div class="barra"><div class="barra-preench ${feitas >= total ? 'cheia' : ''}" data-fx-barra="missao-plano" style="width:${pct}%"></div></div>` : ''}
     ${botaoDescanso}
     ${voltas}
-    ${treino.itens.length ? treino.itens.map(it => cardItemPlano(it, treino.tipo)).join('') : '<p class="vazio">Nenhum exercício neste dia. Edite o plano em Config.</p>'}
+    ${treino.itens.length ? treino.itens.map(it => cardItemPlano(it, treino.tipo)).join('') : '<p class="vazio">Nenhum exercício neste dia. Edite o plano em Sistema.</p>'}
   </div>`;
 }
 
@@ -2176,7 +2487,7 @@ function janelaMissaoPersonalizada() {
     ${estado.missao.length ? estado.missao.map(item => cardItem({
       nome: item.nome, valor: d.progresso[item.id] || 0, meta: item.meta, unidade: item.unidade,
       passo: passoDoItem(item), acaoMais: 'mis-mais', acaoMenos: 'mis-menos', acaoConcluir: 'mis-concluir', chave: item.id
-    })).join('') : '<p class="vazio">Nenhum item na missão. Configure em Config.</p>'}
+    })).join('') : '<p class="vazio">Nenhum item na missão. Configure em Sistema.</p>'}
   </div>`;
 }
 
@@ -2198,13 +2509,13 @@ function cardItem({ nome, valor, meta, unidade, passo, acaoMais, acaoMenos, acao
   </div>`;
 }
 
-// ---------- Aba TREINO ----------
-function renderTreino() {
+// ---------- TREINO EXTRA (registro livre, dentro da aba Missões) ----------
+function htmlTreinoExtra() {
   const r = estado.rascunho;
   const hoje = estado.dia.data;
   const xpHoje = estado.xpTreinoPorDia[hoje] || 0;
-  let html = janelaTreinoDeHoje() + `<div class="janela">
-    <div class="janela-titulo">[ REGISTRO DE TREINO ]</div>
+  let html = `<div class="janela">
+    <div class="janela-titulo">[ TREINO EXTRA ]</div>
     <p class="suave">Para treinos EXTRAS. As séries marcadas na missão já viram registro sozinhas — não registre de novo.</p>
     <p class="suave">XP de treino hoje: <b>${xpHoje}</b> / ${TETO_XP_TREINO_DIA} (teto diário)</p>
     <label class="rotulo" for="novo-ex-nome">Exercício</label>
@@ -2230,28 +2541,19 @@ function renderTreino() {
       <button class="btn secundario" data-acao="treino-descartar">Descartar treino</button>
     </div>`;
   } else {
-    html += '<p class="vazio">Nenhum exercício no treino atual. Adicione o primeiro acima.</p>';
+    html += '<p class="vazio">Nenhum exercício no treino extra. Adicione o primeiro acima.</p>';
   }
-  document.getElementById('aba-treino').innerHTML = html;
+  return html;
 }
 
 // Ordem de exibição da semana: segunda a domingo (índices do Date.getDay())
 const ORDEM_SEMANA = [1, 2, 3, 4, 5, 6, 0];
 
-// Janela [ TREINO DE HOJE ] (topo da aba Treino) com atalho para a missão e a semana inteira
-function janelaTreinoDeHoje() {
+// Janela [ SEMANA ] (aba Missões): botão "Ver semana" com o plano de segunda a domingo
+function janelaSemana() {
   const hoje = estado.dia.data;
   const dow = diaDaSemana(hoje);
-  const treino = treinoDoDia(hoje);
-  // Situação da missão de hoje (só no modo plano)
-  let situacao = '';
-  if (estado.modoMissao === 'plano') {
-    if (estado.dia.concluida) situacao = '<p class="voz ok">[CONCLUÍDO] Treino de hoje registrado.</p>';
-    else if (estado.dia.recuperacao) situacao = '<p class="voz ouro">[DIA DE RECUPERAÇÃO]</p>';
-  } else {
-    situacao = '<p class="suave">A missão diária está no modo personalizado (Config). O plano fica só como referência.</p>';
-  }
-  // Lista da semana (aberta pelo botão "Ver semana")
+  // Lista da semana (aberta pelo botão "Ver semana"); hoje em dourado
   const semana = verSemana ? `<div class="semana">${ORDEM_SEMANA.map(i => {
     const t = estado.plano[i];
     return `<div class="dia-plano ${i === dow ? 'hoje' : ''}">
@@ -2261,15 +2563,9 @@ function janelaTreinoDeHoje() {
     </div>`;
   }).join('')}</div>` : '';
   return `<div class="janela">
-    <div class="janela-titulo">[ TREINO DE HOJE ]</div>
-    <div class="item-topo"><strong class="nome-treino">${esc(treino.nome)}</strong>${tagTipo(treino)}</div>
-    ${treino.descricao ? `<p class="suave">${esc(treino.descricao)}</p>` : ''}
-    ${treino.itens.length ? `<ul class="lista-plano">${treino.itens.map(it => `<li><b>${esc(it.nome)}</b> — <span class="alvo-item">${esc(textoAlvo(it, treino.tipo))}</span></li>`).join('')}</ul>` : '<p class="suave">Sem exercícios hoje.</p>'}
-    ${situacao}
-    <div class="linha-botoes">
-      ${estado.modoMissao === 'plano' ? '<button class="btn primario" data-acao="aba" data-aba="missao">Ir para a missão</button>' : ''}
-      <button class="btn" data-acao="ver-semana">${verSemana ? 'Ocultar semana' : 'Ver semana'}</button>
-    </div>
+    <div class="janela-titulo">[ SEMANA ]</div>
+    ${estado.modoMissao === 'plano' ? '' : '<p class="suave">A missão diária está no modo personalizado (Sistema). O plano fica só como referência.</p>'}
+    <button class="btn" data-acao="ver-semana">${verSemana ? 'Ocultar semana' : 'Ver semana'}</button>
     ${semana}
   </div>`;
 }
@@ -2289,7 +2585,7 @@ function cardExercicio(ex, i) {
     : `<div><label>Reps (ou seg)</label><input inputmode="numeric" data-campo-serie="reps" value="${ultima && ultima.reps ? fmtNum(ultima.reps) : ''}"></div>
        <div><label>Carga (kg)</label><input inputmode="decimal" data-campo-serie="kg" value="${ultima && ultima.kg ? fmtNum(ultima.kg) : ''}" placeholder="0 = corporal"></div>`;
   const cat = CATEGORIAS[ex.categoria] || CATEGORIAS.core;
-  return `<div class="janela card-ex" id="ex-${i}">
+  return `<div class="janela card-ex" id="ex-${i}" data-nome="${esc(ex.nome)}">
     <div class="card-ex-topo">
       <div><strong>${esc(ex.nome)}</strong> <span class="tag">${cat.nome} · ${cat.atributo}</span></div>
       <button class="btn-mini perigo" data-acao="ex-remover" data-i="${i}">remover</button>
@@ -2357,8 +2653,8 @@ function ultimaSerieHistorico(nome, categoria) {
   return null;
 }
 
-// ---------- Aba HISTÓRICO ----------
-function renderHistorico() {
+// ---------- HISTÓRICO (dentro da aba Evolução) ----------
+function htmlHistorico() {
   // Ordena do mais recente para o mais antigo
   const lista = [...estado.treinos].sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
   let html = `<div class="janela">
@@ -2378,14 +2674,14 @@ function renderHistorico() {
     </div>`;
   }).join('');
   html += '</div>';
-  document.getElementById('aba-historico').innerHTML = html;
+  return html;
 }
 
-// ---------- Aba CONFIG ----------
-function renderConfig() {
+// ---------- Aba SISTEMA (a antiga Config inteira) ----------
+function renderSistema() {
   // Se não há edição em andamento, edita uma cópia da missão atual
   const itens = bufferMissao || estado.missao.map(i => ({ ...i }));
-  document.getElementById('aba-config').innerHTML = `
+  document.getElementById('aba-sistema').innerHTML = `
     <div class="janela">
       <div class="janela-titulo">[ JOGADOR ]</div>
       <label class="rotulo" for="cfg-nome">Nome</label>
@@ -2454,6 +2750,8 @@ function renderConfig() {
       <p class="suave">XP = pontos ÷ ${DIVISOR_XP}, com teto de ${TETO_XP_TREINO_DIA} XP de treino por dia. As séries marcadas na missão viram registro de treino automático (mesma fórmula e mesmo teto).</p>
       <p class="suave">Atributos: cada exercício dá +1 a cada 100 pontos (mínimo 1) ao seu atributo; +1 RES a cada 300 pontos do treino.</p>
       <p class="suave">Rank: E (1–9), D (10–19), C (20–34), B (35–49), A (50–69), S (70+).</p>
+      <p class="suave">Recorde pessoal = a melhor marca de cada exercício, numa série: mais repetições; com carga, o maior carga × reps; pranchas e afins, o maior tempo em segundos; cardio, a maior distância e o maior tempo. Vale para as séries da missão e do treino extra. Bater a marca anterior mostra [NOVO RECORDE] (o primeiro registro de um exercício só cria a marca). Excluir um registro recalcula os recordes.</p>
+      <p class="suave">Calendário (Evolução): azul = treino ou missão concluída, cinza = descanso, verde = dia de recuperação, vermelho = missão não cumprida.</p>
     </div>
 
     <div class="janela alerta">
@@ -2599,6 +2897,679 @@ function lerEditorMissao() {
 
 
 /* =====================================================================
+   SEÇÃO 8B — EVOLUÇÃO (resumo, calendário, recordes, gráficos) E INVENTÁRIO
+   ===================================================================== */
+
+// Nomes dos meses (título do calendário)
+const NOMES_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+// Data curta "dd/mm" (eixos e dicas dos gráficos)
+function dataCurta(texto) {
+  return `${texto.slice(8, 10)}/${texto.slice(5, 7)}`;
+}
+
+// ---------- Fontes de dados ----------
+
+// Todos os treinos que contam para recordes e gráficos: o histórico + as séries da missão
+// de hoje que ainda não viraram registro (missão em andamento). Ordem: do mais antigo ao mais novo.
+function fontesDeTreino() {
+  const lista = estado.treinos.map(t => ({ data: t.data, hora: t.hora || '', exercicios: Array.isArray(t.exercicios) ? t.exercicios : [] }));
+  const d = estado.dia;
+  // Missão do plano em andamento (sem registro ainda): as séries marcadas já contam.
+  // Se o registro existia e foi excluído pelo jogador, nada é contado (respeita a escolha).
+  if (estado.modoMissao === 'plano' && !d.registroId) {
+    const exercicios = exerciciosDaMissao(treinoDoDia(d.data));
+    if (exercicios.length) lista.push({ data: d.data, hora: '99:99', exercicios });
+  }
+  return lista.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+}
+
+// Registros do histórico agrupados por data (para o calendário)
+function registrosPorData() {
+  const mapa = new Map();
+  for (const t of estado.treinos) {
+    if (!mapa.has(t.data)) mapa.set(t.data, []);
+    mapa.get(t.data).push(t);
+  }
+  return mapa;
+}
+
+// ---------- Recordes pessoais ----------
+
+// Marcas de UMA série: lista de [tipo, valor] (uma série de cardio pode ter distância E tempo)
+function marcasDaSerie(s) {
+  const marcas = [];
+  if (!s || typeof s !== 'object') return marcas;
+  const reps = Number(s.reps) || 0;
+  const kg = Number(s.kg) || 0;
+  const seg = Number(s.seg) || 0;
+  const km = Number(s.km) || 0;
+  const min = Number(s.min) || 0;
+  // Repetições: com carga vale carga × reps; sem carga, o número de reps
+  if (reps > 0) marcas.push(kg > 0 ? ['carga', kg * reps] : ['reps', reps]);
+  if (seg > 0) marcas.push(['seg', seg]);
+  if (km > 0) marcas.push(['km', km]);
+  if (min > 0) marcas.push(['min', min]);
+  return marcas;
+}
+
+// Texto de uma marca para a tela ("40 kg × 10", "15 reps por perna", "60 s", "2,5 km")
+function textoMarca(tipo, serie) {
+  const s = serie || {};
+  switch (tipo) {
+    case 'carga': return `${fmtNum(s.kg)} kg × ${fmtNum(s.reps)}`;
+    case 'reps':  return `${fmtNum(s.reps)} reps${s.porLado ? ' por perna' : ''}`;
+    case 'seg':   return `${fmtNum(s.seg)} s${s.porLado ? ' de cada lado' : ''}`;
+    case 'km':    return `${fmtNum(s.km)} km`;
+    default:      return `${fmtNum(s.min)} min${s.hiit ? ' de HIIT' : ''}`;
+  }
+}
+
+// Calcula a melhor marca de cada exercício (chave "nome em minúsculas|tipo").
+// Percorre do treino mais antigo ao mais novo: a data do recorde é a PRIMEIRA vez que a
+// melhor marca foi alcançada. Como é recalculado do histórico, excluir um registro já corrige.
+function mapaRecordes() {
+  const mapa = new Map();
+  for (const f of fontesDeTreino()) {
+    for (const ex of f.exercicios) {
+      const nome = String(ex.nome || '').trim();
+      if (!nome) continue;
+      for (const s of (Array.isArray(ex.series) ? ex.series : [])) {
+        for (const [tipo, valor] of marcasDaSerie(s)) {
+          const chave = `${nome.toLowerCase()}|${tipo}`;
+          const atual = mapa.get(chave);
+          if (!atual || valor > atual.valor + 1e-9) {
+            mapa.set(chave, { chave, nome, categoria: ex.categoria, tipo, valor, serie: { ...s }, data: f.data });
+          }
+        }
+      }
+    }
+  }
+  return mapa;
+}
+
+// Compara os recordes de ANTES de uma ação com os de agora e mostra [NOVO RECORDE]
+// para cada marca que subiu. Não dispara no primeiro registro de um exercício (não havia
+// marca anterior) nem ao migrar/importar dados (só é chamada depois de séries novas).
+function anunciarRecordes(antes) {
+  if (!antes) return;
+  const novos = [];
+  for (const [chave, r] of mapaRecordes()) {
+    const a = antes.get(chave);
+    if (a && r.valor > a.valor + 1e-9) novos.push({ novo: r, anterior: a });
+  }
+  if (!novos.length) return;
+  // Um único aviso, mesmo que a ação (ex.: volta do circuito) bata vários recordes
+  const html = novos.map(({ novo, anterior }) => {
+    // Número que "conta" do valor antigo ao novo (só para marcas inteiras sem carga)
+    const conta = novo.tipo !== 'carga' && Number.isInteger(novo.valor) && Number.isInteger(anterior.valor);
+    const numero = conta
+      ? `<span class="rec-num"><span data-fx-de="${anterior.valor}">${novo.valor}</span> ${esc(textoMarca(novo.tipo, novo.serie).replace(/^[\d.,]+\s*/, ''))}</span>`
+      : `<span class="rec-num">${esc(textoMarca(novo.tipo, novo.serie))}</span>`;
+    return `<div class="recorde-aviso">
+      <div class="rec-nome">${esc(novo.nome)}</div>
+      ${numero}
+      <p class="suave">Anterior: ${esc(textoMarca(anterior.tipo, anterior.serie))} (${esc(dataCurta(anterior.data))})</p>
+    </div>`;
+  }).join('');
+  mostrarAviso({
+    titulo: '[NOVO RECORDE]',
+    tipo: 'recorde',
+    html: `${html}<p class="voz ouro" style="text-align:center">O sistema registra sua nova marca.</p>`,
+    botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
+  });
+  vibrar([60, 40, 60, 40, 140]);
+}
+
+// ---------- Calendário (situação de cada dia) ----------
+
+// Situação de um dia para o calendário. Devolve o tipo e se houve treino registrado.
+//  missao/treino = azul · descanso = cinza · recuperacao = verde · falha = vermelho
+//  pendente = hoje ainda sem missão · futuro · antes (antes de ativar) · semdados (sem como saber)
+function situacaoDoDia(data, porData) {
+  const hoje = estado.dia.data;
+  const registros = porData.get(data) || [];
+  const temTreino = registros.length > 0;
+  if (data > hoje) return { tipo: 'futuro', temTreino: false };
+  if (data === hoje) {
+    // Hoje: vem do progresso do dia
+    const d = estado.dia;
+    if (d.concluida) return { tipo: 'missao', temTreino };
+    if (d.recuperacao) return { tipo: 'recuperacao', temTreino };
+    if (temTreino) return { tipo: 'treino', temTreino };
+    if (ehDiaDescanso(hoje)) return { tipo: 'descanso', temTreino };
+    return { tipo: 'pendente', temTreino };
+  }
+  const gravado = estado.diario[data];
+  if (gravado === 'missao') return { tipo: 'missao', temTreino };
+  if (gravado === 'recuperacao' || gravado === 'falha') return { tipo: gravado, temTreino };
+  // Descanso com treino registrado (ex.: caminhada extra no domingo): conta como treino
+  if (gravado === 'descanso') return { tipo: temTreino ? 'treino' : 'descanso', temTreino };
+  // Sem diário (dados antigos): reconstrói pelo histórico
+  if (registros.some(t => t.origem === 'missao')) return { tipo: 'missao', temTreino };
+  if (estado.recuperacoes.includes(data)) return { tipo: 'recuperacao', temTreino };
+  if (temTreino) return { tipo: 'treino', temTreino };
+  if (estado.criadoEm && data < estado.criadoEm) return { tipo: 'antes', temTreino };
+  if (ehDiaDescanso(data)) return { tipo: 'descanso', temTreino };
+  return { tipo: 'semdados', temTreino };
+}
+
+// Nome de cada situação (legenda e detalhe do dia) e o símbolo do canto da casa
+const SITUACOES_DIA = {
+  missao:      { nome: 'Missão concluída',    glifo: '✓' },
+  treino:      { nome: 'Treino registrado',   glifo: '' },
+  descanso:    { nome: 'Descanso',            glifo: '' },
+  recuperacao: { nome: 'Dia de recuperação',  glifo: '+' },
+  falha:       { nome: 'Missão não cumprida', glifo: '×' },
+  pendente:    { nome: 'Hoje (pendente)',     glifo: '' },
+  futuro:      { nome: 'Futuro',              glifo: '' },
+  antes:       { nome: 'Antes de ativar o sistema', glifo: '' },
+  semdados:    { nome: 'Sem registro',        glifo: '' }
+};
+
+// Mês aberto no calendário ('AAAA-MM')
+function mesDoCalendario() {
+  return evoMes || estado.dia.data.slice(0, 7);
+}
+
+// Primeiro mês que tem algo para mostrar (data de ativação, diário ou histórico)
+function primeiroMesComDados() {
+  let menor = estado.criadoEm || estado.dia.data;
+  for (const t of estado.treinos) if (t.data < menor) menor = t.data;
+  for (const data of Object.keys(estado.diario)) if (data < menor) menor = data;
+  return menor.slice(0, 7);
+}
+
+// Janela [ CALENDÁRIO ]: grade do mês (segunda a domingo), legenda e o detalhe do dia tocado
+function janelaCalendario(animar) {
+  const mes = mesDoCalendario();
+  const [ano, m] = mes.split('-').map(Number);
+  const porData = registrosPorData();
+  const primeiro = `${mes}-01`;
+  const diasNoMes = new Date(ano, m, 0).getDate();
+  // Casas vazias antes do dia 1 (segunda = coluna 0)
+  const vazias = (diaDaSemana(primeiro) + 6) % 7;
+  const hoje = estado.dia.data;
+  const usados = new Set(); // situações que aparecem no mês (a legenda só mostra estas + as principais)
+  let casas = '';
+  for (let i = 0; i < vazias; i++) casas += '<span class="cal-dia cal-vazio" aria-hidden="true"></span>';
+  for (let dia = 1; dia <= diasNoMes; dia++) {
+    const data = `${mes}-${String(dia).padStart(2, '0')}`;
+    const sit = situacaoDoDia(data, porData);
+    usados.add(sit.tipo);
+    const info = SITUACOES_DIA[sit.tipo];
+    const classes = ['cal-dia', `s-${sit.tipo}`];
+    if (data === hoje) classes.push('hoje');
+    if (data === evoDiaSel) classes.push('sel');
+    // Pontinho: treino registrado num dia que não é "azul" (ex.: treino extra num dia que falhou)
+    const ponto = sit.temTreino && sit.tipo !== 'missao' && sit.tipo !== 'treino' ? '<span class="ponto"></span>' : '';
+    casas += `<button class="${classes.join(' ')}" style="--i:${dia}" data-acao="cal-dia" data-data="${data}" ${data > hoje ? 'disabled' : ''}
+      aria-label="${esc(formatarData(data))}: ${esc(info.nome)}${data === hoje ? ' (hoje)' : ''}">${dia}${info.glifo ? `<span class="glifo" aria-hidden="true">${info.glifo}</span>` : ''}${ponto}</button>`;
+  }
+  // Legenda: as quatro situações principais sempre; as outras só se aparecerem no mês
+  const legenda = ['missao', 'descanso', 'recuperacao', 'falha', 'semdados', 'antes']
+    .filter(t => ['missao', 'descanso', 'recuperacao', 'falha'].includes(t) || usados.has(t))
+    .map(t => `<span><i class="cal-dia s-${t}" aria-hidden="true">${SITUACOES_DIA[t].glifo ? `<span class="glifo">${SITUACOES_DIA[t].glifo}</span>` : ''}</i>${t === 'missao' ? 'Treino / missão' : esc(SITUACOES_DIA[t].nome)}</span>`)
+    .join('') + '<span><i class="cal-dia hoje" aria-hidden="true"></i>Hoje</span>';
+  const podeVoltar = mes > primeiroMesComDados();
+  const podeAvancar = mes < hoje.slice(0, 7);
+  return `<div class="janela">
+    <div class="janela-titulo">[ CALENDÁRIO ]</div>
+    <div class="cal-topo">
+      <button class="btn-mini" data-acao="cal-mes" data-dir="-1" ${podeVoltar ? '' : 'disabled'} aria-label="Mês anterior">‹</button>
+      <div class="cal-mes">${NOMES_MESES[m - 1].toUpperCase()} ${ano}</div>
+      <button class="btn-mini" data-acao="cal-mes" data-dir="1" ${podeAvancar ? '' : 'disabled'} aria-label="Próximo mês">›</button>
+    </div>
+    <div class="${animar ? 'animar' : ''}">
+      <div class="cal-grade">
+        ${['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(n => `<span class="cal-sem">${n}</span>`).join('')}
+        ${casas}
+      </div>
+    </div>
+    <div class="cal-legenda">${legenda}</div>
+    ${evoDiaSel && evoDiaSel.slice(0, 7) === mes ? detalheDoDia(evoDiaSel, porData) : '<p class="suave" style="margin-top:8px">Toque num dia para ver o que foi feito.</p>'}
+  </div>`;
+}
+
+// Detalhe do dia tocado: situação e os registros daquele dia
+function detalheDoDia(data, porData) {
+  const sit = situacaoDoDia(data, porData);
+  const registros = porData.get(data) || [];
+  const xp = estado.xpPorDia[data] || 0;
+  const lista = registros.map(t => `
+    <div class="registro">
+      <div class="item-topo"><b>${t.origem === 'missao' ? `Missão · ${esc(t.nomeTreino || 'treino do plano')}` : 'Treino extra'}</b><span class="suave">${esc(t.hora || '')}</span></div>
+      <p><span class="voz">+${Number(t.xp) || 0} XP</span></p>
+      <ul>${t.exercicios.map(ex => `<li><b>${esc(ex.nome)}</b>: ${ex.series.map(s => descreverSerie(s, ex.categoria === 'cardio')).join(', ')}</li>`).join('')}</ul>
+    </div>`).join('');
+  // Hoje com missão do plano em andamento: mostra as séries marcadas até agora
+  let andamento = '';
+  if (data === estado.dia.data && estado.modoMissao === 'plano' && !estado.dia.registroId) {
+    const ex = exerciciosDaMissao(treinoDoDia(data));
+    if (ex.length) andamento = `<div class="registro"><b>Missão em andamento</b><ul>${ex.map(e => `<li><b>${esc(e.nome)}</b>: ${e.series.map(s => descreverSerie(s, e.categoria === 'cardio')).join(', ')}</li>`).join('')}</ul></div>`;
+  }
+  return `<div class="cal-detalhe" id="cal-detalhe">
+    <div class="item-topo"><strong>${esc(formatarData(data))}</strong><span class="tag">${esc(SITUACOES_DIA[sit.tipo].nome)}</span></div>
+    ${xp ? `<p class="suave">XP ganho no dia: <b>${xp}</b></p>` : ''}
+    ${lista || andamento ? lista + andamento : '<p class="suave">Nenhum treino registrado neste dia.</p>'}
+  </div>`;
+}
+
+// ---------- Resumo ----------
+
+// Janela [ RESUMO ]: cartões com treinos na semana/mês, sequência, XP da semana e séries
+function janelaResumoEvolucao() {
+  const hoje = estado.dia.data;
+  const semIni = inicioSemana(hoje);
+  const mes = hoje.slice(0, 7);
+  // Dias com treino: registros do histórico, missão concluída (diário) e a missão de hoje em andamento
+  const diasComTreino = new Set();
+  for (const f of fontesDeTreino()) diasComTreino.add(f.data);
+  for (const [data, sit] of Object.entries(estado.diario)) if (sit === 'missao') diasComTreino.add(data);
+  if (estado.dia.concluida) diasComTreino.add(hoje);
+  const datas = [...diasComTreino];
+  const naSemana = datas.filter(d => d >= semIni && d <= hoje).length;
+  const noMes = datas.filter(d => d.slice(0, 7) === mes).length;
+  // XP ganho de segunda até hoje
+  let xpSemana = 0;
+  for (let d = semIni; d <= hoje; d = somarDias(d, 1)) xpSemana += estado.xpPorDia[d] || 0;
+  // Total de séries registradas (histórico + missão em andamento)
+  const totalSeries = fontesDeTreino().reduce((s, f) => s + f.exercicios.reduce((a, ex) => a + (ex.series ? ex.series.length : 0), 0), 0);
+  // Um cartão: rótulo, valor (animado pelo efeitos.js com data-contar) e texto pequeno
+  const tile = (rotulo, valor, chave, extra = '', classe = '') =>
+    `<div class="tile"><span class="rotulo">${rotulo}</span><span class="tile-valor ${classe}" data-contar="${chave}">${valor}</span>${extra ? `<small>${extra}</small>` : ''}</div>`;
+  return `<div class="janela">
+    <div class="janela-titulo">[ RESUMO ]</div>
+    <div class="grade-resumo">
+      ${tile('Treinos · semana', naSemana, 'evo-semana', 'dias com treino')}
+      ${tile('Treinos · mês', noMes, 'evo-mes', 'dias com treino')}
+      ${tile(`${ICONE_CHAMA(estado.streak > 0)}Sequência`, estado.streak, 'evo-seq', 'dia(s)', 'valor-seq')}
+      ${tile('Melhor sequência', estado.melhorStreak, 'evo-melhor', 'dia(s)', 'valor-seq')}
+      ${tile('XP da semana', xpSemana, 'evo-xp-semana', 'desde segunda')}
+      ${tile('Total de séries', totalSeries, 'evo-series', 'registradas')}
+    </div>
+  </div>`;
+}
+
+// ---------- Recordes (lista) ----------
+
+// Janela [ RECORDES PESSOAIS ]: melhor marca de cada exercício com a data
+function janelaRecordes() {
+  const hoje = estado.dia.data;
+  const lista = [...mapaRecordes().values()]
+    // Mais recentes primeiro; empate = ordem alfabética
+    .sort((a, b) => b.data.localeCompare(a.data) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  // Exercício com mais de um tipo de marca (ex.: com e sem carga): mostra o tipo junto do nome
+  const tiposPorNome = new Map();
+  for (const r of lista) { const n = r.nome.toLowerCase(); tiposPorNome.set(n, (tiposPorNome.get(n) || 0) + 1); }
+  const itens = lista.map(r => {
+    const recente = r.data >= somarDias(hoje, -6); // batido nos últimos 7 dias
+    const tipo = tiposPorNome.get(r.nome.toLowerCase()) > 1 ? ` <span class="suave">(${esc(TIPOS_RECORDE[r.tipo].nome.toLowerCase())})</span>` : '';
+    return `<div class="recorde">
+      <div><b>${esc(r.nome)}</b>${tipo}${recente ? '<span class="tag recente">recente</span>' : ''}<small>${esc(formatarData(r.data))}</small></div>
+      <span class="rec-valor">${esc(textoMarca(r.tipo, r.serie))}</span>
+    </div>`;
+  }).join('');
+  return `<div class="janela">
+    <div class="janela-titulo">[ RECORDES PESSOAIS ]</div>
+    ${itens || '<p class="vazio">Treine alguns dias para ver seus recordes.</p>'}
+  </div>`;
+}
+
+// ---------- Gráficos (SVG desenhado à mão) ----------
+
+// Dados de cada gráfico desenhado (para a dica ao tocar): id -> { tipo, largura, pontos }
+let DADOS_GRAFICOS = {};
+
+// Largura disponível para o gráfico dentro da janela (app - margens - padding da janela)
+function larguraGrafico() {
+  const app = document.getElementById('app');
+  const largura = (app ? app.clientWidth : 360) - 24 - 30;
+  return Math.max(240, Math.round(largura));
+}
+
+// Escala "bonita" do eixo Y: degraus de 1, 2, 2,5 ou 5 × potência de 10
+function escalaBonita(min, max, degraus = 4) {
+  if (!(max > min)) max = min + 1;
+  const bruto = (max - min) / degraus;
+  const mag = Math.pow(10, Math.floor(Math.log10(bruto)));
+  const n = bruto / mag;
+  const passo = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+  const lo = Math.floor(min / passo) * passo;
+  const hi = Math.ceil(max / passo) * passo;
+  const ticks = [];
+  for (let v = lo; v <= hi + passo / 2; v += passo) ticks.push(Math.round(v * 1000) / 1000);
+  return { lo, hi: hi > lo ? hi : lo + passo, ticks };
+}
+
+// Número compacto para o eixo (1.200 -> 1,2 mil não cabe; usa "1,2k")
+function numEixo(v) {
+  return Math.abs(v) >= 10000 ? fmtNum(Math.round(v / 100) / 10) + 'k' : fmtNum(v);
+}
+
+// Gráfico de BARRAS (uma série só, sem legenda: o título da janela diz o que é).
+// pontos = [{ valor, eixo (rótulo do eixo X ou ''), dica, rotuloTabela }]
+function graficoBarras(id, pontos, animar, unidade) {
+  const L = larguraGrafico();
+  const A = 170;                                    // altura total (inclui o eixo X)
+  const m = { e: 34, d: 6, t: 18, b: 22 };          // margens: esquerda, direita, topo, base
+  const pw = L - m.e - m.d;
+  const ph = A - m.t - m.b;
+  const max = Math.max(...pontos.map(p => p.valor), 0);
+  const esc_ = escalaBonita(0, max || 10, 3);
+  const y = v => m.t + ph - (v - esc_.lo) / (esc_.hi - esc_.lo) * ph;
+  const slot = pw / pontos.length;
+  const bw = Math.max(2, Math.min(24, slot - 2));    // barra fina (máx. 24px) com 2px de folga
+  // Linhas de grade e números do eixo Y
+  let svg = esc_.ticks.map(t => `<line class="g-grade" x1="${m.e}" x2="${L - m.d}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/>
+    <text class="g-txt" x="${m.e - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${numEixo(t)}</text>`).join('');
+  // Índice da maior barra (recebe o único rótulo de valor) e da última
+  let iMax = -1;
+  pontos.forEach((p, i) => { if (p.valor > 0 && (iMax < 0 || p.valor >= pontos[iMax].valor)) iMax = i; });
+  const dados = [];
+  pontos.forEach((p, i) => {
+    const cx = m.e + slot * i + slot / 2;
+    const x = cx - bw / 2;
+    const topo = y(p.valor);
+    const base = y(esc_.lo);
+    const h = base - topo;
+    if (p.valor > 0 && h > 0.5) {
+      // Ponta arredondada (4px) em cima e reta na base
+      const r = Math.min(4, bw / 2, h);
+      svg += `<path class="g-barra" data-i="${i}" style="--i:${i}" d="M${x.toFixed(1)} ${base.toFixed(1)}V${(topo + r).toFixed(1)}Q${x.toFixed(1)} ${topo.toFixed(1)} ${(x + r).toFixed(1)} ${topo.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)} ${topo.toFixed(1)} ${(x + bw).toFixed(1)} ${(topo + r).toFixed(1)}V${base.toFixed(1)}Z"/>`;
+    }
+    if (i === iMax) svg += `<text class="g-rotulo" x="${cx.toFixed(1)}" y="${(topo - 5).toFixed(1)}" text-anchor="middle">${fmtNum(p.valor)}</text>`;
+    // Rótulo do eixo X (só em algumas barras, para não amontoar)
+    if (p.eixo) {
+      const ancora = i === 0 ? 'start' : (i === pontos.length - 1 ? 'end' : 'middle');
+      const xr = ancora === 'start' ? cx - bw / 2 : ancora === 'end' ? cx + bw / 2 : cx;
+      svg += `<text class="g-txt" x="${xr.toFixed(1)}" y="${A - 5}" text-anchor="${ancora}">${esc(p.eixo)}</text>`;
+    }
+    // Área de toque: a coluna inteira (maior que a barra)
+    svg += `<rect class="g-alvo" data-i="${i}" x="${(m.e + slot * i).toFixed(1)}" y="${m.t}" width="${slot.toFixed(1)}" height="${ph}"/>`;
+    dados.push({ x: cx, y: Math.min(topo, base - 1), dica: p.dica, valorTxt: `${fmtNum(p.valor)} ${unidade}` });
+  });
+  // Linha de base
+  svg += `<line class="g-base" x1="${m.e}" x2="${L - m.d}" y1="${y(esc_.lo).toFixed(1)}" y2="${y(esc_.lo).toFixed(1)}"/>`;
+  DADOS_GRAFICOS[id] = { tipo: 'barras', largura: L, pontos: dados };
+  return `<div class="grafico ${animar ? 'animar' : ''}" data-grafico="${id}">
+    <svg viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" aria-label="Gráfico de barras">${svg}</svg>
+    <div class="g-dica" hidden><b></b><span></span></div>
+  </div>`;
+}
+
+// Gráfico de LINHA ao longo do tempo (eixo X proporcional às datas).
+// pontos = [{ data, valor, texto }] em ordem de data
+function graficoLinha(id, pontos, animar) {
+  const L = larguraGrafico();
+  const A = 180;
+  const m = { e: 34, d: 12, t: 20, b: 22 };
+  const pw = L - m.e - m.d;
+  const ph = A - m.t - m.b;
+  const valores = pontos.map(p => p.valor);
+  const vmin = Math.min(...valores);
+  const vmax = Math.max(...valores);
+  // Eixo Y começa no zero quando os valores são pequenos perto do máximo; senão aproxima
+  // (linha reta, sem variação, também começa no zero: evita uma escala exagerada tipo 19–20)
+  const baseMin = vmin <= vmax * 0.5 || vmin === vmax ? 0 : Math.max(0, vmin - (vmax - vmin) * 0.5);
+  const e = escalaBonita(baseMin, vmax, 3);
+  const y = v => m.t + ph - (v - e.lo) / (e.hi - e.lo) * ph;
+  // X por data (dias desde o primeiro ponto)
+  const t0 = paraData(pontos[0].data).getTime();
+  const t1 = paraData(pontos[pontos.length - 1].data).getTime();
+  const x = data => pontos.length === 1 || t1 === t0 ? m.e + pw / 2 : m.e + (paraData(data).getTime() - t0) / (t1 - t0) * pw;
+  let svg = e.ticks.map(t => `<line class="g-grade" x1="${m.e}" x2="${L - m.d}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/>
+    <text class="g-txt" x="${m.e - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${numEixo(t)}</text>`).join('');
+  const xy = pontos.map(p => [x(p.data), y(p.valor)]);
+  const caminho = xy.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`).join('');
+  const base = y(e.lo);
+  if (pontos.length > 1) {
+    // Área clarinha embaixo da linha (10%) e a linha de 2px
+    svg += `<path class="g-area" d="${caminho}L${xy[xy.length - 1][0].toFixed(1)} ${base.toFixed(1)}L${xy[0][0].toFixed(1)} ${base.toFixed(1)}Z"/>`;
+    svg += `<path class="g-linha" pathLength="1" d="${caminho}"/>`;
+  }
+  svg += `<line class="g-base" x1="${m.e}" x2="${L - m.d}" y1="${base.toFixed(1)}" y2="${base.toFixed(1)}"/>`;
+  // Linha vertical da mira (aparece ao tocar)
+  svg += `<line class="g-mira" x1="0" x2="0" y1="${m.t}" y2="${base.toFixed(1)}" visibility="hidden"/>`;
+  // Pontos (r = 4, com anel da cor do fundo)
+  let iMax = 0;
+  pontos.forEach((p, i) => { if (p.valor > pontos[iMax].valor) iMax = i; });
+  const ultimo = pontos.length - 1;
+  pontos.forEach((p, i) => {
+    svg += `<circle class="g-ponto" data-i="${i}" cx="${xy[i][0].toFixed(1)}" cy="${xy[i][1].toFixed(1)}" r="4"/>`;
+  });
+  // Rótulos só no maior valor e no último (nunca em todos)
+  const rotular = new Set([iMax, ultimo]);
+  for (const i of rotular) {
+    const [px, py] = xy[i];
+    const ancora = px > L - 40 ? 'end' : px < m.e + 30 ? 'start' : 'middle';
+    svg += `<text class="g-rotulo" x="${px.toFixed(1)}" y="${(py - 9).toFixed(1)}" text-anchor="${ancora}">${fmtNum(pontos[i].valor)}</text>`;
+  }
+  // Datas do eixo X: primeira e última
+  svg += `<text class="g-txt" x="${xy[0][0].toFixed(1)}" y="${A - 5}" text-anchor="${pontos.length === 1 ? 'middle' : 'start'}">${dataCurta(pontos[0].data)}</text>`;
+  if (pontos.length > 1) svg += `<text class="g-txt" x="${xy[ultimo][0].toFixed(1)}" y="${A - 5}" text-anchor="end">${dataCurta(pontos[ultimo].data)}</text>`;
+  // Área de toque: o gráfico inteiro (a mira procura o ponto mais perto no eixo X)
+  svg += `<rect class="g-alvo" x="${m.e - 10}" y="0" width="${pw + 20}" height="${A}"/>`;
+  DADOS_GRAFICOS[id] = { tipo: 'linha', largura: L, pontos: pontos.map((p, i) => ({ x: xy[i][0], y: xy[i][1], dica: formatarData(p.data), valorTxt: p.texto })) };
+  return `<div class="grafico ${animar ? 'animar' : ''}" data-grafico="${id}">
+    <svg viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" aria-label="Gráfico de linha">${svg}</svg>
+    <div class="g-dica" hidden><b></b><span></span></div>
+  </div>`;
+}
+
+// Mostra a dica do ponto/barra mais perto do dedo/mouse
+function apontarGrafico(ev) {
+  const caixa = ev.target && ev.target.closest ? ev.target.closest('.grafico[data-grafico]') : null;
+  // Toque fora de qualquer gráfico: esconde as dicas abertas
+  if (!caixa) {
+    if (ev.type === 'pointerdown') document.querySelectorAll('.grafico').forEach(esconderDica);
+    return;
+  }
+  const dados = DADOS_GRAFICOS[caixa.dataset.grafico];
+  const svg = caixa.querySelector('svg');
+  if (!dados || !svg || !dados.pontos.length) return;
+  const r = svg.getBoundingClientRect();
+  const escala = r.width / dados.largura;
+  const px = (ev.clientX - r.left) / escala;
+  // Ponto mais perto no eixo X
+  let i = 0;
+  dados.pontos.forEach((p, k) => { if (Math.abs(p.x - px) < Math.abs(dados.pontos[i].x - px)) i = k; });
+  const p = dados.pontos[i];
+  // Destaca a barra/ponto escolhido
+  caixa.querySelectorAll('.g-barra.ativa, .g-ponto.ativa').forEach(el => el.classList.remove('ativa'));
+  const marca = caixa.querySelector(`.g-barra[data-i="${i}"], .g-ponto[data-i="${i}"]`);
+  if (marca) marca.classList.add('ativa');
+  // Mira vertical (gráfico de linha)
+  const mira = caixa.querySelector('.g-mira');
+  if (mira) { mira.setAttribute('x1', p.x); mira.setAttribute('x2', p.x); mira.setAttribute('visibility', 'visible'); }
+  // Texto da dica: valor em destaque, data embaixo (textContent: nunca interpreta HTML)
+  const dica = caixa.querySelector('.g-dica');
+  dica.querySelector('b').textContent = p.valorTxt;
+  dica.querySelector('span').textContent = p.dica;
+  dica.hidden = false;
+  // Posição: acima do ponto, sem sair das bordas do gráfico
+  const largDica = dica.offsetWidth;
+  const larg = caixa.clientWidth;
+  const left = Math.min(larg - largDica / 2, Math.max(largDica / 2, p.x * escala));
+  dica.style.left = left + 'px';
+  dica.style.top = Math.max(dica.offsetHeight, p.y * escala - 8) + 'px';
+}
+
+// Esconde a dica, a mira e o destaque de um gráfico
+function esconderDica(caixa) {
+  const dica = caixa.querySelector('.g-dica');
+  if (dica) dica.hidden = true;
+  const mira = caixa.querySelector('.g-mira');
+  if (mira) mira.setAttribute('visibility', 'hidden');
+  caixa.querySelectorAll('.ativa').forEach(el => el.classList.remove('ativa'));
+}
+
+// Tabela com os mesmos números do gráfico (fechada; abre ao tocar)
+function tabelaGrafico(cabecalho, linhas) {
+  return `<details class="tabela-graf"><summary>Ver tabela</summary>
+    <table><thead><tr><th>${esc(cabecalho[0])}</th><th>${esc(cabecalho[1])}</th></tr></thead>
+    <tbody>${linhas.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
+  </details>`;
+}
+
+// Janela [ XP ]: barras de XP por dia (últimas 4 semanas) ou por semana (últimas 12)
+function janelaGraficoXp(animar) {
+  const hoje = estado.dia.data;
+  let pontos;
+  if (evoXpModo === 'semanas') {
+    // 12 semanas (segunda a domingo), a última é a atual
+    const semAtual = inicioSemana(hoje);
+    pontos = [];
+    for (let k = 11; k >= 0; k--) {
+      const ini = somarDias(semAtual, -7 * k);
+      let total = 0;
+      for (let j = 0; j < 7; j++) total += estado.xpPorDia[somarDias(ini, j)] || 0;
+      pontos.push({ valor: total, eixo: k % 3 === 0 ? dataCurta(ini) : '', dica: `Semana de ${dataCurta(ini)}${k === 0 ? ' (atual)' : ''}`, tabela: `Semana ${dataCurta(ini)}` });
+    }
+  } else {
+    // 28 dias terminando hoje; rótulo do eixo nas segundas-feiras
+    pontos = [];
+    for (let k = 27; k >= 0; k--) {
+      const data = somarDias(hoje, -k);
+      pontos.push({ valor: estado.xpPorDia[data] || 0, eixo: diaDaSemana(data) === 1 ? dataCurta(data) : '', dica: formatarData(data) + (k === 0 ? ' (hoje)' : ''), tabela: formatarData(data) });
+    }
+  }
+  const temDados = pontos.some(p => p.valor > 0);
+  const total = pontos.reduce((s, p) => s + p.valor, 0);
+  return `<div class="janela">
+    <div class="janela-titulo">[ XP GANHO ]</div>
+    <div class="opcoes-2">
+      <button class="dia-btn ${evoXpModo === 'dias' ? 'ativo' : ''}" data-acao="evo-xp-modo" data-modo="dias">Por dia · 4 sem.</button>
+      <button class="dia-btn ${evoXpModo === 'semanas' ? 'ativo' : ''}" data-acao="evo-xp-modo" data-modo="semanas">Por semana · 12</button>
+    </div>
+    ${temDados
+      ? `<p class="suave" style="margin-top:8px">Total no período: <b>${fmtNum(total)} XP</b>. Toque numa barra para ver o valor.</p>
+         ${graficoBarras('xp', pontos, animar, 'XP')}
+         ${tabelaGrafico([evoXpModo === 'semanas' ? 'Semana' : 'Dia', 'XP'], pontos.map(p => [p.tabela, fmtNum(p.valor)]).reverse())}`
+      : '<p class="vazio">Treine alguns dias para ver sua evolução.</p>'}
+  </div>`;
+}
+
+// Janela [ EVOLUÇÃO POR EXERCÍCIO ]: melhor marca de cada dia de treino de um exercício
+function janelaGraficoExercicio(animar) {
+  const recordes = [...mapaRecordes().values()];
+  if (!recordes.length) {
+    return `<div class="janela">
+      <div class="janela-titulo">[ EVOLUÇÃO POR EXERCÍCIO ]</div>
+      <p class="vazio">Treine alguns dias para ver sua evolução.</p>
+    </div>`;
+  }
+  // Sessões (dias) por marca: melhor valor de cada dia
+  const fontes = fontesDeTreino();
+  const sessoes = new Map(); // chave -> Map(data -> { valor, serie })
+  for (const f of fontes) {
+    for (const ex of f.exercicios) {
+      const nome = String(ex.nome || '').trim().toLowerCase();
+      for (const s of (ex.series || [])) {
+        for (const [tipo, valor] of marcasDaSerie(s)) {
+          const chave = `${nome}|${tipo}`;
+          if (!sessoes.has(chave)) sessoes.set(chave, new Map());
+          const porDia = sessoes.get(chave);
+          const atual = porDia.get(f.data);
+          if (!atual || valor > atual.valor) porDia.set(f.data, { valor, serie: s });
+        }
+      }
+    }
+  }
+  // Opções do seletor (ordem alfabética); exercício com 2 tipos de marca mostra o tipo
+  const contagemNome = new Map();
+  for (const r of recordes) { const n = r.nome.toLowerCase(); contagemNome.set(n, (contagemNome.get(n) || 0) + 1); }
+  const opcoes = recordes.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  // Exercício escolhido: o salvo (se ainda existe) ou, de preferência, o que mais mudou de
+  // marca (tem evolução para mostrar) e, entre esses, o com mais dias de treino
+  if (!evoExercicio || !sessoes.has(evoExercicio)) {
+    const variou = r => new Set([...sessoes.get(r.chave).values()].map(v => v.valor)).size > 1;
+    const candidatos = opcoes.filter(variou).length ? opcoes.filter(variou) : opcoes;
+    evoExercicio = candidatos.reduce((melhor, r) => (sessoes.get(r.chave).size > sessoes.get(melhor.chave).size ? r : melhor), candidatos[0]).chave;
+  }
+  const rec = recordes.find(r => r.chave === evoExercicio);
+  const tipo = rec.tipo;
+  let pontos = [...sessoes.get(evoExercicio).entries()]
+    .map(([data, v]) => ({ data, valor: Math.round(v.valor * 100) / 100, texto: textoMarca(tipo, v.serie) }))
+    .sort((a, b) => a.data.localeCompare(b.data));
+  if (evoPeriodo === '90') pontos = pontos.filter(p => p.data >= somarDias(estado.dia.data, -89));
+  const unidade = TIPOS_RECORDE[tipo].unidade;
+  const seletor = `<select data-campo="evo-exercicio" aria-label="Exercício">${opcoes.map(r =>
+    `<option value="${esc(r.chave)}" ${r.chave === evoExercicio ? 'selected' : ''}>${esc(r.nome)}${contagemNome.get(r.nome.toLowerCase()) > 1 ? ` (${esc(TIPOS_RECORDE[r.tipo].nome.toLowerCase())})` : ''}</option>`).join('')}</select>`;
+  let corpo;
+  if (!pontos.length) corpo = '<p class="vazio">Nenhum treino deste exercício nos últimos 90 dias.</p>';
+  else {
+    corpo = `<p class="suave" style="margin-top:8px">Melhor marca de cada dia (${esc(unidade)}). Recorde: <b>${esc(textoMarca(rec.tipo, rec.serie))}</b>.</p>
+      ${graficoLinha('exercicio', pontos, animar)}
+      ${pontos.length === 1 ? '<p class="suave">Registre mais dias deste exercício para ver a linha.</p>' : ''}
+      ${tabelaGrafico(['Dia', 'Melhor marca'], pontos.map(p => [formatarData(p.data), p.texto]).reverse())}`;
+  }
+  return `<div class="janela">
+    <div class="janela-titulo">[ EVOLUÇÃO POR EXERCÍCIO ]</div>
+    ${seletor}
+    <div class="opcoes-2">
+      <button class="dia-btn ${evoPeriodo === '90' ? 'ativo' : ''}" data-acao="evo-periodo" data-periodo="90">Últimos 90 dias</button>
+      <button class="dia-btn ${evoPeriodo === 'tudo' ? 'ativo' : ''}" data-acao="evo-periodo" data-periodo="tudo">Tudo</button>
+    </div>
+    ${corpo}
+  </div>`;
+}
+
+// ---------- Aba EVOLUÇÃO ----------
+function renderEvolucao() {
+  // Animação dos gráficos só quando pedida (abrir a aba ou trocar opção), não a cada redesenho
+  const animar = evoAnimar;
+  evoAnimar = false;
+  DADOS_GRAFICOS = {};
+  document.getElementById('aba-evolucao').innerHTML =
+    janelaResumoEvolucao() +
+    janelaCalendario(animar) +
+    janelaRecordes() +
+    janelaGraficoXp(animar) +
+    janelaGraficoExercicio(animar) +
+    htmlHistorico();
+}
+
+// ---------- Aba INVENTÁRIO ----------
+function renderInventario() {
+  const j = estado.jogador;
+  // Opções de título (apenas os desbloqueados)
+  const opcoesTitulo = TITULOS.filter(t => j.titulos.includes(t.id))
+    .map(t => `<option value="${t.id}" ${t.id === j.titulo ? 'selected' : ''}>${esc(t.nome)}</option>`).join('');
+  const conquistados = TITULOS.filter(t => j.titulos.includes(t.id)).length;
+  // Lista: conquistados (◆) e bloqueados (◇) com o objetivo e uma barrinha de progresso
+  const lista = TITULOS.map(t => {
+    const tem = j.titulos.includes(t.id);
+    if (tem) return `<div class="titulo-item"><span class="destaque">◆</span> <b>${esc(t.nome)}</b>${t.id === j.titulo ? ' <span class="tag">equipado</span>' : ''}<br><small>${esc(t.desc)}</small></div>`;
+    let prog = '';
+    if (t.progresso) {
+      const [atual, meta] = t.progresso(estado);
+      const pct = Math.min(100, Math.round((Math.max(0, atual) / meta) * 100));
+      prog = `<div class="barra" aria-hidden="true"><div class="barra-preench" style="width:${pct}%"></div></div><small>${fmtNum(Math.min(atual, meta))} / ${fmtNum(meta)}</small>`;
+    }
+    return `<div class="titulo-item bloqueado">◇ <b>${esc(t.nome)}</b><br><small>Objetivo: ${esc(t.desc)}</small>${prog}</div>`;
+  }).join('');
+  document.getElementById('aba-inventario').innerHTML = `
+    <div class="janela">
+      <div class="janela-titulo">[ TÍTULO EQUIPADO ]</div>
+      <select data-campo="titulo" aria-label="Título equipado">${opcoesTitulo}</select>
+      <p class="suave">O título equipado aparece na janela de Status.</p>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ TÍTULOS ]</div>
+      <p class="suave">${conquistados} de ${TITULOS.length} conquistados.</p>
+      ${lista}
+    </div>
+
+    <div class="janela em-breve">
+      <div class="janela-titulo">[ MEDALHAS E ITENS ]</div>
+      <p class="suave">Em breve.</p>
+    </div>`;
+}
+
+
+/* =====================================================================
    SEÇÃO 9 — EVENTOS (ações dos botões e campos)
    ===================================================================== */
 
@@ -2607,9 +3578,9 @@ const ACOES = {
   // Troca de aba
   'aba': el => trocarAba(el.dataset.aba),
 
-  // Vai para Config e foca o campo de nome
+  // Vai para Sistema e foca o campo de nome
   'ir-config-nome': () => {
-    trocarAba('config');
+    trocarAba('sistema');
     const campo = document.getElementById('cfg-nome');
     if (campo) { campo.focus(); campo.select(); }
   },
@@ -2635,6 +3606,7 @@ const ACOES = {
     if (!ok) return;
     if (!estado.recuperacoes.includes(hoje)) estado.recuperacoes.push(hoje);
     estado.dia.recuperacao = true;
+    marcarDiario(hoje, 'recuperacao'); // calendário: dia verde
     salvar();
     renderizar();
     mostrarAviso({ titulo: '[RECUPERAÇÃO ATIVADA]', html: '<p class="voz ouro">Descanse, hidrate-se e durma bem.</p><p>Se a dor persistir, procure um profissional de saúde.</p>' });
@@ -2662,6 +3634,7 @@ const ACOES = {
     const ok = await confirmar('[RECUPERAÇÃO RETROATIVA]', `Marcar ${formatarData(p.dataFalha)} como dia de recuperação? A penalidade some e a sequência volta.`, 'Confirmar');
     if (!ok || estado.penalidade !== p) return;
     estado.recuperacoes.push(p.dataFalha);
+    marcarDiario(p.dataFalha, 'recuperacao'); // calendário: o dia que falhou vira recuperação
     // Soma a sequência anterior com o que já foi feito hoje (se a missão de hoje já foi concluída)
     estado.streak = p.streakAnterior + estado.streak;
     estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
@@ -2679,6 +3652,7 @@ const ACOES = {
     const categoria = document.getElementById('novo-ex-cat').value;
     if (!nome) { campoNome.focus(); return; }
     if (!estado.rascunho) estado.rascunho = { iniciadoEm: dataLocal(), exercicios: [] };
+    campoNome.value = ''; // limpa o campo (o redesenho da aba devolve o que estava digitado)
     estado.rascunho.exercicios.push({
       nome: nome.slice(0, 50),
       categoria,
@@ -2686,7 +3660,7 @@ const ACOES = {
       referencia: ultimaSerieHistorico(nome, categoria) // última série do histórico, se houver
     });
     salvar();
-    renderTreino();
+    renderMissoes();
     // Rola até o exercício recém-adicionado
     const novo = document.getElementById('ex-' + (estado.rascunho.exercicios.length - 1));
     if (novo) novo.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2699,7 +3673,7 @@ const ACOES = {
     estado.rascunho.exercicios.splice(i, 1);
     if (!estado.rascunho.exercicios.length) estado.rascunho = null;
     salvar();
-    renderTreino();
+    renderMissoes();
   },
   'serie-adicionar': el => {
     const i = Number(el.dataset.i);
@@ -2718,7 +3692,7 @@ const ACOES = {
     ex.series.push(serie);
     vibrar(30);
     salvar();
-    renderTreino();
+    renderMissoes();
   },
   'serie-repetir': el => {
     const i = Number(el.dataset.i);
@@ -2729,21 +3703,21 @@ const ACOES = {
     ex.series.push({ ...ultima }); // copia a última série com um toque
     vibrar(30);
     salvar();
-    renderTreino();
+    renderMissoes();
   },
   'serie-remover': el => {
     const ex = estado.rascunho && estado.rascunho.exercicios[Number(el.dataset.i)];
     if (!ex) return;
     ex.series.splice(Number(el.dataset.j), 1);
     salvar();
-    renderTreino();
+    renderMissoes();
   },
   'treino-salvar': () => salvarTreino(),
   'treino-descartar': async () => {
     if (!(await confirmar('[DESCARTAR TREINO]', 'Apagar o treino em andamento? Nada será registrado.', 'Descartar'))) return;
     estado.rascunho = null;
     salvar();
-    renderTreino();
+    renderMissoes();
   },
 
   // ----- Histórico -----
@@ -2753,7 +3727,8 @@ const ACOES = {
     const ok = await confirmar('[EXCLUIR REGISTRO]', `Excluir o treino de ${formatarData(t.data)}? O XP (${t.xp}) e os atributos ganhos nele serão removidos.`, 'Excluir');
     if (!ok) return;
     estado.treinos = estado.treinos.filter(x => x.id !== t.id);
-    perderXp(t.xp);
+    perderXp(t.xp, t.data); // tira o XP do total e do dia do registro (gráfico de XP)
+    // Os recordes são recalculados sozinhos a partir do histórico (sem este registro)
     // Desfaz os atributos ganhos (sem deixar negativo)
     for (const [k, v] of Object.entries(t.atributos || {})) {
       estado.jogador.atributos[k] = Math.max(0, (Number(estado.jogador.atributos[k]) || 0) - v);
@@ -2777,16 +3752,16 @@ const ACOES = {
   'cfg-mis-add': () => {
     bufferMissao = lerEditorMissao();
     bufferMissao.push({ id: novoId(), nome: '', meta: 10, unidade: 'reps' });
-    renderConfig();
+    renderSistema();
   },
   'cfg-mis-remover': el => {
     bufferMissao = lerEditorMissao();
     bufferMissao.splice(Number(el.dataset.i), 1);
-    renderConfig();
+    renderSistema();
   },
   'cfg-mis-padrao': () => {
     bufferMissao = MISSAO_PADRAO.map(i => ({ ...i }));
-    renderConfig();
+    renderSistema();
   },
   'cfg-mis-salvar': () => {
     const itens = lerEditorMissao();
@@ -2909,9 +3884,11 @@ const ACOES = {
     if (!atual) {
       const rapido = valorRapido(item);
       if (rapido != null) {
+        const recordesAntes = mapaRecordes(); // para saber se esta série bateu um recorde
         gravarSerie(item, indice, rapido);
         vibrar(30);
         aposMudarSeries();
+        anunciarRecordes(recordesAntes);
         return;
       }
     }
@@ -2920,9 +3897,11 @@ const ACOES = {
     // O dia pode ter virado enquanto a janela estava aberta: só grava se o exercício ainda é de hoje
     const aindaHoje = treinoDoDia(estado.dia.data).itens.find(it => it.id === item.id);
     if (!aindaHoje) return;
+    const recordesAntes = mapaRecordes(); // fotografia dos recordes antes da série
     gravarSerie(aindaHoje, indice, r.acao === 'desmarcar' ? null : r.valor);
     vibrar(30);
     aposMudarSeries();
+    anunciarRecordes(recordesAntes);
   },
   // Circuito: marca a volta inteira (todos os exercícios) ou, se já completa, pergunta se desmarca
   'pl-volta': async el => {
@@ -2931,6 +3910,7 @@ const ACOES = {
     const cabe = treino.itens.filter(it => v < it.series + it.extra);
     if (!cabe.length) return;
     const completa = cabe.every(it => seriesDoItem(it.id)[v]);
+    const recordesAntes = mapaRecordes(); // a volta pode bater recordes de vários exercícios
     if (completa) {
       const ok = await confirmar('[DESMARCAR VOLTA]', `Desmarcar a volta ${v + 1} de todos os exercícios?`, 'Desmarcar');
       if (!ok) return;
@@ -2947,6 +3927,7 @@ const ACOES = {
       if (pulados.length) mostrarAviso({ titulo: '[FALTA O NÚMERO]', html: `<p>Marque no próprio exercício (precisa digitar as repetições): ${esc(pulados.join(', '))}.</p>` });
     }
     aposMudarSeries();
+    anunciarRecordes(recordesAntes);
   },
   // Botões − / + da janela de registrar série
   'campo-passo': el => {
@@ -2971,19 +3952,58 @@ const ACOES = {
       aoTerminar: () => {
         const atual = treinoDoDia(estado.dia.data).itens.find(it => it.id === id);
         if (!atual || seriesDoItem(id)[0]) return; // já marcado ou o dia virou
+        const recordesAntes = mapaRecordes();
         gravarSerie(atual, 0, valorRapido(atual) || 20);
         salvar();
         // A recompensa/registro acontece quando a janela do cronômetro fechar (aviso na fila)
         if (estado.dia.concluida) sincronizarRegistroMissao(); else verificarMissao();
+        anunciarRecordes(recordesAntes);
         salvar();
       }
     });
   },
-  // Abre/fecha a lista da semana na aba Treino
+  // Abre/fecha a lista da semana na aba Missões
   'ver-semana': () => {
     verSemana = !verSemana;
     renderizar();
   },
+  // ----- Evolução -----
+  // Calendário: mês anterior (-1) ou seguinte (+1)
+  'cal-mes': el => {
+    const [ano, mes] = mesDoCalendario().split('-').map(Number);
+    const d = new Date(ano, mes - 1 + Number(el.dataset.dir), 1, 12);
+    const novo = dataLocal(d).slice(0, 7);
+    // Não passa do mês atual nem do primeiro mês com dados
+    if (novo > estado.dia.data.slice(0, 7) || novo < primeiroMesComDados()) return;
+    evoMes = novo;
+    evoDiaSel = null;
+    evoAnimar = true;
+    renderizar();
+  },
+  // Calendário: toca num dia para ver o que foi feito (tocar de novo fecha)
+  'cal-dia': el => {
+    const data = el.dataset.data;
+    if (!data || data > estado.dia.data) return;
+    evoDiaSel = evoDiaSel === data ? null : data;
+    renderizar();
+    const det = document.getElementById('cal-detalhe');
+    if (det) det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+  // Gráfico de XP: por dia (4 semanas) ou por semana (12 semanas)
+  'evo-xp-modo': el => {
+    if (el.dataset.modo !== 'dias' && el.dataset.modo !== 'semanas') return;
+    evoXpModo = el.dataset.modo;
+    evoAnimar = true;
+    renderizar();
+  },
+  // Gráfico do exercício: últimos 90 dias ou tudo
+  'evo-periodo': el => {
+    if (el.dataset.periodo !== '90' && el.dataset.periodo !== 'tudo') return;
+    evoPeriodo = el.dataset.periodo;
+    evoAnimar = true;
+    renderizar();
+  },
+
   // Escolhe o modo de efeitos visuais (Completo / Leve / Desligado)
   'cfg-efeitos': el => {
     const modo = el.dataset.modo;
@@ -3013,7 +4033,7 @@ const ACOES = {
       salvar();
       renderizar();
       // A primeira leitura chega um instante depois: atualiza o texto do botão
-      setTimeout(() => { if (abaAtiva === 'config') renderConfig(); }, 800);
+      setTimeout(() => { if (abaAtiva === 'sistema') renderSistema(); }, 800);
     } else {
       estado.giroscopio = false;
       salvar();
@@ -3083,6 +4103,7 @@ function salvarTreino() {
     return;
   }
   const hoje = dataLocal();
+  const recordesAntes = mapaRecordes(); // para avisar os recordes batidos por este treino
   const treino = { id: novoId(), data: hoje, hora: horaLocal(), exercicios };
   const calc = calcularTreino(treino, hoje);
   treino.pontos = Math.round(calc.pontosTotal);
@@ -3102,6 +4123,7 @@ function salvarTreino() {
   });
   ganharXp(calc.xp);
   verificarTitulos();
+  anunciarRecordes(recordesAntes);
   salvar();
   renderizar();
 }
@@ -3118,9 +4140,16 @@ document.addEventListener('click', evento => {
 document.addEventListener('change', evento => {
   const el = evento.target;
   if (el.matches('[data-campo="titulo"]')) {
+    // Título equipado (Inventário): só aceita títulos já desbloqueados
+    if (!estado.jogador.titulos.includes(el.value)) return;
     estado.jogador.titulo = el.value;
     salvar();
-    renderTopo();
+    renderizar();
+  } else if (el.matches('[data-campo="evo-exercicio"]')) {
+    // Gráfico de evolução: troca o exercício mostrado
+    evoExercicio = el.value;
+    evoAnimar = true;
+    renderizar();
   } else if (el.id === 'arquivo-importar' && el.files && el.files[0]) {
     importarArquivo(el.files[0]);
   }
@@ -3144,6 +4173,23 @@ document.addEventListener('input', evento => {
     }
   }
 });
+
+// Tela girou/mudou de tamanho: os gráficos são desenhados na largura exata, então redesenha
+let timerResizeGraficos = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(timerResizeGraficos);
+  timerResizeGraficos = setTimeout(() => { if (abaAtiva === 'evolucao') renderEvolucao(); }, 250);
+});
+
+// Gráficos: dedo/mouse sobre as barras ou a linha mostra a dica com o valor
+document.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') apontarGrafico(ev); }, { passive: true });
+document.addEventListener('pointerdown', apontarGrafico, { passive: true });
+document.addEventListener('pointerout', ev => {
+  // Mouse saiu do gráfico: esconde a dica
+  if (ev.pointerType !== 'mouse') return;
+  const g = ev.target.closest && ev.target.closest('.grafico');
+  if (g && !g.contains(ev.relatedTarget)) esconderDica(g);
+}, { passive: true });
 
 // Enter no campo de exercício adiciona o exercício; Enter no campo da série confirma
 document.addEventListener('keydown', evento => {
