@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ícone do app SISTEMA DE TREINO. Estilo "janela de sistema" de RPG, com fundo quase preto e brilho azul. Desenhado só com formas, sem textos e sem fontes externas. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+  <!-- Definições reutilizáveis: filtro de brilho azul -->
+  <defs>
+    <!-- Filtro "brilho": desfoca a forma e junta o desfoque por trás da forma original, criando um halo luminoso -->
+    <filter id="brilho" x="-50%" y="-50%" width="200%" height="200%">
+      <!-- Cria uma cópia desfocada da forma (raio de 6px) -->
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="desfoque"/>
+      <!-- Junta primeiro o desfoque (halo) e depois a forma nítida por cima -->
+      <feMerge>
+        <feMergeNode in="desfoque"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Fundo: quadrado cheio preto-azulado que cobre os 512x512 inteiros, sem cantos transparentes -->
+  <rect x="0" y="0" width="512" height="512" fill="#05070d"/>
+
+  <!-- Moldura interna: retângulo de cantos arredondados com traço azul e brilho -->
+  <!-- Fica perto da borda e é apenas decorativa, por isso pode passar do círculo de segurança -->
+  <rect x="48" y="48" width="416" height="416" rx="36" ry="36"
+        fill="none" stroke="#2f8cff" stroke-width="10" filter="url(#brilho)"/>
+
+  <!-- Grupo do emblema central: halter e seta, com brilho azul; todo o conteúdo fica dentro do círculo de raio 200 -->
+  <g filter="url(#brilho)">
+
+    <!-- Seta/chevron apontando para cima: ideia de "subir de nível" -->
+    <!-- Desenhada como uma linha em forma de "^" com pontas arredondadas -->
+    <polyline points="176,200 256,130 336,200" fill="none" stroke="#cfe6ff"
+              stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Halter: barra central que liga as duas anilhas -->
+    <rect x="176" y="280" width="160" height="12" rx="6" ry="6" fill="#cfe6ff"/>
+
+    <!-- Halter: anilha grande da esquerda -->
+    <rect x="130" y="236" width="30" height="100" rx="8" ry="8" fill="#cfe6ff"/>
+    <!-- Halter: trava menor da esquerda, ligando a anilha à barra -->
+    <rect x="162" y="252" width="16" height="68" rx="5" ry="5" fill="#cfe6ff"/>
+
+    <!-- Halter: anilha grande da direita (espelho da esquerda) -->
+    <rect x="352" y="236" width="30" height="100" rx="8" ry="8" fill="#cfe6ff"/>
+    <!-- Halter: trava menor da direita, ligando a anilha à barra -->
+    <rect x="334" y="252" width="16" height="68" rx="5" ry="5" fill="#cfe6ff"/>
+
+  </g>
+</svg>

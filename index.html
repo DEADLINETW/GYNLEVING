@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- Codificação de caracteres (acentos do português) -->
+<meta charset="UTF-8">
+<!-- Ajusta a página à largura do celular e respeita o "notch" -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Cor da barra do navegador no celular -->
+<meta name="theme-color" content="#05070d">
+<!-- Manifesto do PWA: nome, cores e ícones para instalar o app no celular -->
+<link rel="manifest" href="manifest.json">
+<!-- Ícone da aba do navegador (SVG) -->
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<!-- Ícone usado ao adicionar à tela inicial no iPhone/iPad -->
+<link rel="apple-touch-icon" href="icone-192.png">
+<!-- Permite abrir em tela cheia (sem barras do Safari) quando instalado no iOS -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- Permite abrir em tela cheia quando instalado no Android/Chrome -->
+<meta name="mobile-web-app-capable" content="yes">
+<title>SISTEMA DE TREINO</title>
+<style>
+/* ==========================================================
+   1. VARIÁVEIS DE COR E BASE
+   ========================================================== */
+:root {
+  --fundo: #05070d;            /* fundo quase preto */
+  --janela: #0a1122;           /* fundo das janelas do sistema */
+  --borda: #2f8cff;            /* azul brilhante das bordas */
+  --brilho: rgba(47,140,255,.55); /* cor do brilho (glow) */
+  --texto: #e6f0ff;            /* texto principal claro */
+  --suave: #8aa3c7;            /* texto secundário */
+  --ok: #35e08a;               /* verde de sucesso */
+  --alerta: #ff5a6a;           /* vermelho de alerta/penalidade */
+  --ouro: #ffd36a;             /* dourado de destaque */
+}
+/* Reset simples para todos os elementos */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+/* Corpo da página: fonte do sistema, fundo escuro */
+html, body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Leve "grade" de fundo para dar clima de interface de sistema */
+body {
+  background-image: radial-gradient(circle at 50% -10%, rgba(47,140,255,.18), transparent 60%);
+  min-height: 100vh;
+}
+/* Container central: mobile-first, centralizado no PC */
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 12px calc(96px + env(safe-area-inset-bottom));
+}
+
+/* ==========================================================
+   2. CABEÇALHO
+   ========================================================== */
+#topo {
+  text-align: center;
+  padding: 10px 0 6px;
+}
+#topo .logo {
+  font-weight: 800;
+  letter-spacing: .25em;
+  color: var(--borda);
+  text-shadow: 0 0 10px var(--brilho);
+  font-size: 18px;
+}
+#topo .sub { color: var(--suave); font-size: 13px; margin-top: 4px; }
+
+/* ==========================================================
+   3. JANELAS DO SISTEMA (caixas com borda azul brilhante)
+   ========================================================== */
+.janela {
+  background: linear-gradient(180deg, rgba(14,24,48,.95), var(--janela));
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  box-shadow: 0 0 14px var(--brilho), inset 0 0 18px rgba(47,140,255,.12);
+  padding: 14px;
+  margin: 14px 0;
+  position: relative;
+}
+/* Versão vermelha para penalidade/alertas */
+.janela.alerta {
+  border-color: var(--alerta);
+  box-shadow: 0 0 14px rgba(255,90,106,.5), inset 0 0 18px rgba(255,90,106,.12);
+}
+/* Título da janela no formato [ TÍTULO ] */
+.janela-titulo {
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: .18em;
+  color: var(--borda);
+  text-shadow: 0 0 8px var(--brilho);
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.janela.alerta .janela-titulo { color: var(--alerta); text-shadow: 0 0 8px rgba(255,90,106,.6); }
+/* Mensagem em "voz de sistema" */
+.voz {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--borda);
+  font-weight: 700;
+  letter-spacing: .05em;
+  margin: 6px 0;
+}
+.voz.ok { color: var(--ok); }
+.voz.ruim { color: var(--alerta); }
+.voz.ouro { color: var(--ouro); }
+
+/* ==========================================================
+   4. TEXTOS AUXILIARES
+   ========================================================== */
+.rotulo { color: var(--suave); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; display: block; margin: 10px 0 4px; }
+.suave { color: var(--suave); font-size: 14px; }
+.destaque { color: var(--ouro); font-weight: 700; }
+.vazio { color: var(--suave); text-align: center; padding: 18px 0; }
+.aviso-saude {
+  border-left: 3px solid var(--ouro);
+  padding: 8px 10px;
+  margin: 10px 0;
+  background: rgba(255,211,106,.07);
+  font-size: 14px;
+}
+p { margin: 6px 0; line-height: 1.4; }
+
+/* ==========================================================
+   5. BOTÕES (grandes, para mão suada)
+   ========================================================== */
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 10px;
+  border: 1px solid var(--borda);
+  background: rgba(47,140,255,.15);
+  color: var(--texto);
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation; /* evita zoom por toque duplo */
+  box-shadow: 0 0 8px rgba(47,140,255,.3);
+}
+.btn:active { transform: scale(.98); background: rgba(47,140,255,.35); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn.primario { background: var(--borda); color: #001024; }
+.btn.secundario { background: transparent; border-color: var(--suave); color: var(--suave); box-shadow: none; }
+.btn.perigo { border-color: var(--alerta); background: rgba(255,90,106,.15); color: #ffd6da; box-shadow: 0 0 8px rgba(255,90,106,.3); }
+.btn.ok { border-color: var(--ok); background: rgba(53,224,138,.15); color: #d6ffe9; box-shadow: 0 0 8px rgba(53,224,138,.3); }
+/* Linha com vários botões lado a lado */
+.linha-botoes { display: flex; gap: 8px; }
+.linha-botoes .btn { flex: 1; }
+/* Botão pequeno (remover, editar) */
+.btn-mini {
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid var(--suave);
+  background: transparent;
+  color: var(--suave);
+  border-radius: 6px;
+  font-size: 14px;
+  padding: 0 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn-mini.perigo { border-color: var(--alerta); color: var(--alerta); }
+
+/* ==========================================================
+   6. CAMPOS DE FORMULÁRIO
+   ========================================================== */
+input, select {
+  width: 100%;
+  min-height: 48px;
+  background: #050a16;
+  color: var(--texto);
+  border: 1px solid #284a7a;
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 17px;
+}
+input:focus, select:focus { outline: none; border-color: var(--borda); box-shadow: 0 0 8px var(--brilho); }
+
+/* ==========================================================
+   7. STATUS (nível, rank, atributos)
+   ========================================================== */
+.grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.caixa-valor { text-align: center; border: 1px solid #1d3a66; border-radius: 6px; padding: 8px; }
+.valor-grande { font-size: 34px; font-weight: 800; display: block; text-shadow: 0 0 10px var(--brilho); }
+.linha-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.linha-nome strong { font-size: 20px; }
+/* Cores de cada rank */
+.rank-E { color: #9aa7b8; }
+.rank-D { color: #35e08a; }
+.rank-C { color: #2f8cff; }
+.rank-B { color: #b07cff; }
+.rank-A { color: #ff9a3c; }
+.rank-S { color: var(--ouro); }
+/* Barra de progresso (XP e missão) */
+.barra { height: 12px; background: #0b1630; border: 1px solid #1d3a66; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.barra-preench { height: 100%; background: linear-gradient(90deg, #1b6cff, #6fc3ff); box-shadow: 0 0 10px var(--brilho); transition: width .4s; }
+.barra-preench.cheia { background: linear-gradient(90deg, #1fbf6f, #7dffb8); }
+/* Grade de atributos */
+.atributos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.atributo { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; }
+.atributo b { font-size: 22px; color: var(--borda); }
+.atributo small { display: block; color: var(--suave); font-size: 12px; }
+/* Lista de títulos */
+.titulo-item { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 14px; }
+.titulo-item.bloqueado { opacity: .45; }
+
+/* ==========================================================
+   8. MISSÃO
+   ========================================================== */
+.item-missao { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; }
+.item-missao.feito { border-color: var(--ok); box-shadow: 0 0 8px rgba(53,224,138,.3); }
+.item-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.item-topo strong { font-size: 18px; }
+.item-missao .linha-botoes .btn { min-height: 52px; margin-top: 6px; }
+
+/* ==========================================================
+   9. TREINO E HISTÓRICO
+   ========================================================== */
+.card-ex { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 12px 0; }
+.card-ex-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tag { font-size: 12px; color: var(--suave); border: 1px solid #284a7a; border-radius: 10px; padding: 2px 8px; }
+.lista-series { list-style: none; margin: 8px 0; }
+.lista-series li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #1d3a66; }
+.campos-serie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.campos-serie label { font-size: 12px; color: var(--suave); }
+.registro { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; }
+.registro ul { margin: 6px 0 6px 18px; font-size: 14px; }
+
+/* ==========================================================
+   10. CONFIGURAÇÕES
+   ========================================================== */
+.linha-edicao { display: grid; grid-template-columns: 1fr 70px 70px 44px; gap: 6px; margin: 6px 0; align-items: center; }
+.linha-edicao input { padding: 0 8px; font-size: 15px; }
+.dias-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dia-btn { min-height: 48px; border: 1px solid #284a7a; background: transparent; color: var(--suave); border-radius: 6px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.dia-btn.ativo { border-color: var(--ouro); color: var(--ouro); box-shadow: 0 0 8px rgba(255,211,106,.35); }
+
+/* ==========================================================
+   11. NAVEGAÇÃO POR ABAS (fixa embaixo)
+   ========================================================== */
+#nav {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  justify-content: center;
+  background: rgba(5,7,13,.96);
+  border-top: 1px solid var(--borda);
+  box-shadow: 0 -4px 14px rgba(47,140,255,.25);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+#nav .nav-interno { display: flex; width: 100%; max-width: 480px; }
+#nav button {
+  flex: 1;
+  min-height: 64px;
+  background: transparent;
+  border: none;
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  cursor: pointer;
+  position: relative;
+  touch-action: manipulation;
+}
+#nav button .icone { display: block; font-size: 20px; margin-bottom: 2px; font-family: ui-monospace, Consolas, monospace; }
+#nav button.ativa { color: var(--borda); text-shadow: 0 0 8px var(--brilho); }
+/* Pontinho de "pendente" na aba Missão */
+#nav button .marca { position: absolute; top: 8px; right: 22%; width: 9px; height: 9px; border-radius: 50%; background: var(--alerta); box-shadow: 0 0 6px var(--alerta); }
+
+/* ==========================================================
+   12. OVERLAY / AVISOS DO SISTEMA
+   ========================================================== */
+#overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.78);
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px;
+  z-index: 50;
+}
+#overlay.oculto { display: none; }
+#modal { width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; animation: surgir .35s ease-out; }
+/* Animação de abertura das janelas de aviso */
+@keyframes surgir {
+  from { opacity: 0; transform: scale(.85); filter: blur(4px); }
+  to   { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+/* Número gigante da subida de nível */
+.nivel-anim {
+  text-align: center;
+  font-size: 88px;
+  font-weight: 900;
+  color: var(--ouro);
+  text-shadow: 0 0 18px rgba(255,211,106,.8), 0 0 40px rgba(47,140,255,.6);
+  animation: pulsar 1.2s ease-in-out infinite;
+}
+@keyframes pulsar {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+#modal.tipo-nivel { border-color: var(--ouro); box-shadow: 0 0 26px rgba(255,211,106,.6), inset 0 0 20px rgba(255,211,106,.15); }
+#modal.tipo-nivel .janela-titulo { color: var(--ouro); }
+#modal.tipo-sucesso { border-color: var(--ok); box-shadow: 0 0 20px rgba(53,224,138,.5); }
+#modal.tipo-sucesso .janela-titulo { color: var(--ok); }
+
+/* ==========================================================
+   13. ITENS CONCLUÍDOS E OPÇÕES DE EFEITOS
+   ========================================================== */
+/* O item da missão serve de referência para o selo e os efeitos */
+.item-missao { position: relative; }
+/* Selo "[CONCLUÍDO]" encaixado na borda de cima do item */
+.selo-concluido {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  padding: 0 6px;
+  background: #0b1428;
+  color: var(--ok);
+  border: 1px solid var(--ok);
+  border-radius: 4px;
+  font: 700 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: .08em;
+  line-height: 16px;
+}
+/* Três botões lado a lado: Completo / Leve / Desligado */
+.opcoes-efeitos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+</style>
+<!-- Efeitos visuais (holograma, fundo vivo, animações). Se faltar, o app funciona igual. -->
+<link rel="stylesheet" href="efeitos.css">
+</head>
+<body>
+<!-- Container principal do app -->
+<div id="app">
+  <!-- Cabeçalho com nome do app e resumo -->
+  <header id="topo"></header>
+  <!-- Cada aba é uma seção; só a ativa fica visível -->
+  <main>
+    <section id="aba-status" class="aba"></section>
+    <section id="aba-missao" class="aba" hidden></section>
+    <section id="aba-treino" class="aba" hidden></section>
+    <section id="aba-historico" class="aba" hidden></section>
+    <section id="aba-config" class="aba" hidden></section>
+  </main>
+</div>
+
+<!-- Barra de navegação por abas (fixa embaixo) -->
+<nav id="nav">
+  <div class="nav-interno">
+    <button data-acao="aba" data-aba="status"><span class="icone">[S]</span>Status</button>
+    <button data-acao="aba" data-aba="missao"><span class="icone">[M]</span>Missão</button>
+    <button data-acao="aba" data-aba="treino"><span class="icone">[T]</span>Treino</button>
+    <button data-acao="aba" data-aba="historico"><span class="icone">[H]</span>Histórico</button>
+    <button data-acao="aba" data-aba="config"><span class="icone">[C]</span>Config</button>
+  </div>
+</nav>
+
+<!-- Camada de avisos do sistema (modal) -->
+<div id="overlay" class="oculto"><div id="modal" class="janela"></div></div>
+
+<!-- Campo de arquivo escondido, usado para importar backup -->
+<input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
+
+<!-- Módulo de efeitos visuais (define window.Efeitos); carregado antes do app -->
+<script src="efeitos.js"></script>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   SEÇÃO 1 — CONSTANTES E REGRAS FIXAS
+   ===================================================================== */
+
+// Nome da ÚNICA chave usada no localStorage
+const CHAVE_ARMAZENAMENTO = 'sistemaTreino.dados';
+// Versão atual do formato dos dados (usada para migrações futuras)
+const VERSAO_DADOS = 1;
+// Teto de XP que os treinos podem render por dia (evita incentivar exagero)
+const TETO_XP_TREINO_DIA = 150;
+// XP de bônus por concluir toda a missão diária
+const BONUS_MISSAO = 50;
+// XP por cumprir a missão de penalidade
+const XP_PENALIDADE = 15;
+// Máximo de "dias de recuperação" por semana (segunda a domingo)
+const LIMITE_RECUPERACAO_SEMANA = 2;
+// Divisor que transforma "pontos de volume" em XP (XP = pontos / 4)
+const DIVISOR_XP = 4;
+// Valor base exibido nos atributos (os pontos ganhos somam a partir dele)
+const BASE_ATRIBUTO = 10;
+
+// Nomes curtos dos dias da semana (índice igual ao Date.getDay(): 0 = domingo)
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+// Categorias de exercício e o atributo que cada uma desenvolve
+const CATEGORIAS = {
+  peito:  { nome: 'Peito',  atributo: 'FOR' },
+  costas: { nome: 'Costas', atributo: 'FOR' },
+  ombros: { nome: 'Ombros', atributo: 'FOR' },
+  bracos: { nome: 'Braços', atributo: 'FOR' },
+  pernas: { nome: 'Pernas', atributo: 'VIT' },
+  core:   { nome: 'Core',   atributo: 'RES' },
+  cardio: { nome: 'Cardio', atributo: 'AGI' }
+};
+
+// Descrição de cada atributo (mostrada na janela de status)
+const DESCRICAO_ATRIBUTOS = {
+  FOR: 'Força — peito, costas, ombros e braços',
+  AGI: 'Agilidade — cardio',
+  VIT: 'Vitalidade — pernas',
+  RES: 'Resistência — core e volume total'
+};
+
+// Lista de exercícios comuns para sugestão (com categoria já definida)
+const SUGESTOES = [
+  { nome: 'Supino reto', categoria: 'peito' },
+  { nome: 'Supino inclinado', categoria: 'peito' },
+  { nome: 'Supino com halteres', categoria: 'peito' },
+  { nome: 'Crucifixo', categoria: 'peito' },
+  { nome: 'Crossover', categoria: 'peito' },
+  { nome: 'Flexão de braço', categoria: 'peito' },
+  { nome: 'Puxada frontal', categoria: 'costas' },
+  { nome: 'Remada curvada', categoria: 'costas' },
+  { nome: 'Remada baixa', categoria: 'costas' },
+  { nome: 'Remada unilateral', categoria: 'costas' },
+  { nome: 'Barra fixa', categoria: 'costas' },
+  { nome: 'Levantamento terra', categoria: 'costas' },
+  { nome: 'Desenvolvimento', categoria: 'ombros' },
+  { nome: 'Elevação lateral', categoria: 'ombros' },
+  { nome: 'Elevação frontal', categoria: 'ombros' },
+  { nome: 'Crucifixo inverso', categoria: 'ombros' },
+  { nome: 'Rosca direta', categoria: 'bracos' },
+  { nome: 'Rosca martelo', categoria: 'bracos' },
+  { nome: 'Rosca alternada', categoria: 'bracos' },
+  { nome: 'Tríceps pulley', categoria: 'bracos' },
+  { nome: 'Tríceps testa', categoria: 'bracos' },
+  { nome: 'Mergulho no banco', categoria: 'bracos' },
+  { nome: 'Agachamento livre', categoria: 'pernas' },
+  { nome: 'Agachamento (peso corporal)', categoria: 'pernas' },
+  { nome: 'Leg press', categoria: 'pernas' },
+  { nome: 'Cadeira extensora', categoria: 'pernas' },
+  { nome: 'Mesa flexora', categoria: 'pernas' },
+  { nome: 'Afundo', categoria: 'pernas' },
+  { nome: 'Stiff', categoria: 'pernas' },
+  { nome: 'Panturrilha em pé', categoria: 'pernas' },
+  { nome: 'Abdominal', categoria: 'core' },
+  { nome: 'Abdominal infra', categoria: 'core' },
+  { nome: 'Prancha (segundos)', categoria: 'core' },
+  { nome: 'Elevação de pernas', categoria: 'core' },
+  { nome: 'Corrida', categoria: 'cardio' },
+  { nome: 'Caminhada', categoria: 'cardio' },
+  { nome: 'Esteira', categoria: 'cardio' },
+  { nome: 'Bicicleta', categoria: 'cardio' },
+  { nome: 'Elíptico', categoria: 'cardio' },
+  { nome: 'Pular corda', categoria: 'cardio' }
+];
+
+// Missão diária padrão (modesta: o usuário treina ~40 min à noite)
+const MISSAO_PADRAO = [
+  { id: 'm1', nome: 'Flexões', meta: 30, unidade: 'reps' },
+  { id: 'm2', nome: 'Abdominais', meta: 30, unidade: 'reps' },
+  { id: 'm3', nome: 'Agachamentos', meta: 30, unidade: 'reps' },
+  { id: 'm4', nome: 'Corrida/caminhada', meta: 1, unidade: 'km' }
+];
+
+// Missão extra de penalidade (curta e leve)
+const PENALIDADE_PADRAO = [
+  { nome: 'Agachamentos', meta: 20, unidade: 'reps' },
+  { nome: 'Prancha', meta: 60, unidade: 'seg' }
+];
+
+// Faixas de rank por nível (E 1-9, D 10-19, C 20-34, B 35-49, A 50-69, S 70+)
+const RANKS = [
+  { rank: 'E', min: 1 },
+  { rank: 'D', min: 10 },
+  { rank: 'C', min: 20 },
+  { rank: 'B', min: 35 },
+  { rank: 'A', min: 50 },
+  { rank: 'S', min: 70 }
+];
+
+// Títulos desbloqueáveis: cada um tem um teste que recebe o estado
+const TITULOS = [
+  { id: 'iniciante', nome: 'Iniciante', desc: 'Ativou o sistema.', teste: () => true },
+  { id: 'desperto', nome: 'Desperto', desc: 'Concluiu a primeira missão diária.', teste: e => e.estatisticas.missoesConcluidas >= 1 },
+  { id: 'disciplinado', nome: 'Disciplinado', desc: 'Alcançou 7 dias de sequência.', teste: e => e.melhorStreak >= 7 },
+  { id: 'inabalavel', nome: 'Inabalável', desc: 'Alcançou 30 dias de sequência.', teste: e => e.melhorStreak >= 30 },
+  { id: 'frequentador', nome: 'Frequentador do Ferro', desc: 'Registrou 10 treinos.', teste: e => e.estatisticas.treinosSalvos >= 10 },
+  { id: 'veterano', nome: 'Veterano', desc: 'Registrou 50 treinos.', teste: e => e.estatisticas.treinosSalvos >= 50 },
+  { id: 'ascendente', nome: 'Ascendente', desc: 'Chegou ao nível 10.', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 10 },
+  { id: 'elite', nome: 'Elite', desc: 'Chegou ao nível 35 (rank B).', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 35 },
+  { id: 'andarilho', nome: 'Andarilho', desc: 'Acumulou 42 km de cardio registrados.', teste: e => e.estatisticas.kmTotal >= 42 },
+  { id: 'redimido', nome: 'Redimido', desc: 'Cumpriu uma missão de penalidade.', teste: e => e.estatisticas.penalidadesCumpridas >= 1 }
+];
+
+
+/* =====================================================================
+   SEÇÃO 2 — UTILITÁRIOS (datas locais, números, texto)
+   ===================================================================== */
+
+// Retorna a data LOCAL no formato AAAA-MM-DD (nunca UTC, evita bug de fuso)
+function dataLocal(d = new Date()) {
+  const ano = d.getFullYear();
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+// Converte "AAAA-MM-DD" em Date local, ao meio-dia (evita pulos de horário de verão)
+function paraData(texto) {
+  const [ano, mes, dia] = texto.split('-').map(Number);
+  return new Date(ano, mes - 1, dia, 12, 0, 0);
+}
+
+// Soma (ou subtrai) dias de uma data AAAA-MM-DD e devolve no mesmo formato
+function somarDias(texto, n) {
+  const d = paraData(texto);
+  d.setDate(d.getDate() + n);
+  return dataLocal(d);
+}
+
+// Dia da semana (0 = domingo ... 6 = sábado) de uma data AAAA-MM-DD
+function diaDaSemana(texto) {
+  return paraData(texto).getDay();
+}
+
+// Segunda-feira da semana da data (usada para o limite de recuperação semanal)
+function inicioSemana(texto) {
+  const deslocamento = (diaDaSemana(texto) + 6) % 7; // segunda = 0
+  return somarDias(texto, -deslocamento);
+}
+
+// Formata a data para exibição: "Seg, 07/12/2026"
+function formatarData(texto) {
+  const d = paraData(texto);
+  const dia = String(d.getDate()).padStart(2, '0');
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  return `${DIAS_SEMANA[d.getDay()]}, ${dia}/${mes}/${d.getFullYear()}`;
+}
+
+// Hora local atual "HH:MM"
+function horaLocal() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// Lê um número digitado aceitando vírgula ou ponto; inválido ou negativo vira 0
+function lerNumero(valor) {
+  const n = parseFloat(String(valor ?? '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+// Formata número no padrão brasileiro (vírgula decimal, até 2 casas)
+function fmtNum(v) {
+  const n = Number(v) || 0;
+  if (Number.isInteger(n)) return String(n);
+  return n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+}
+
+// Escapa texto do usuário antes de colocar no HTML (evita quebrar a página)
+function esc(texto) {
+  return String(texto ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Gera um id curto e único o suficiente para registros locais
+function novoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// Vibra o celular, se o aparelho suportar (feedback tátil)
+function vibrar(padrao) {
+  try { if (navigator.vibrate) navigator.vibrate(padrao); } catch (e) { /* ignora */ }
+}
+
+// Chama uma função do módulo de efeitos visuais (efeitos.js), se ele estiver carregado.
+// Qualquer erro nos efeitos é só registrado no console: o app nunca para por causa deles.
+function fx(nome, ...args) {
+  try {
+    if (window.Efeitos && typeof window.Efeitos[nome] === 'function') return window.Efeitos[nome](...args);
+  } catch (erro) {
+    console.error('Efeito visual falhou:', nome, erro);
+  }
+  return undefined;
+}
+
+// Modos de efeitos visuais aceitos
+const MODOS_EFEITOS = ['completo', 'leve', 'desligado'];
+
+// Modo de efeitos para um jogador novo: "leve" se o sistema pede menos movimento
+function efeitosPadrao() {
+  const reduzir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduzir ? 'leve' : 'completo';
+}
+
+// Aplica no módulo de efeitos o modo salvo no estado (e o desejo do giroscópio)
+function aplicarEfeitos() {
+  fx('definirModo', estado.efeitos, !!estado.giroscopio);
+}
+
+
+/* =====================================================================
+   SEÇÃO 3 — ESTADO (estrutura dos dados)
+   ===================================================================== */
+
+// Cria o estado inicial de um jogador novo
+function estadoPadrao() {
+  const hoje = dataLocal();
+  return {
+    versao: VERSAO_DADOS,        // versão do formato (para migrações)
+    criadoEm: hoje,              // data em que o sistema foi ativado
+    jogador: {
+      nome: 'Jogador',           // nome exibido
+      xpTotal: 0,                // XP acumulado (nível é calculado a partir dele)
+      atributos: { FOR: 0, AGI: 0, VIT: 0, RES: 0 }, // pontos ganhos (somam à base 10)
+      titulo: 'iniciante',       // título equipado
+      titulos: ['iniciante']     // títulos já desbloqueados
+    },
+    streak: 0,                   // sequência atual de dias
+    melhorStreak: 0,             // maior sequência já alcançada
+    missao: MISSAO_PADRAO.map(i => ({ ...i })), // itens da missão diária
+    descanso: [0],               // dias de descanso (0 = domingo)
+    dia: novoDia(hoje),          // progresso do dia atual
+    recuperacoes: [],            // datas marcadas como "dia de recuperação"
+    penalidade: null,            // missão de penalidade pendente (ou null)
+    treinos: [],                 // histórico de treinos salvos
+    xpTreinoPorDia: {},          // XP de treino já ganho por data (para o teto)
+    rascunho: null,              // treino em andamento (não salvo ainda)
+    estatisticas: { missoesConcluidas: 0, treinosSalvos: 0, kmTotal: 0, penalidadesCumpridas: 0 },
+    avisoMissaoVisto: '',        // última data em que o aviso de missão foi mostrado
+    efeitos: efeitosPadrao(),    // efeitos visuais: 'completo', 'leve' ou 'desligado'
+    giroscopio: false            // inclinar janelas com o giroscópio do celular?
+  };
+}
+
+// Cria o registro de progresso de um dia novo
+function novoDia(data) {
+  return { data, progresso: {}, concluida: false, recuperacao: false };
+}
+
+// Variáveis de controle da interface (não são salvas)
+let estado = carregar();     // estado em memória (espelho do localStorage)
+let abaAtiva = 'status';     // aba visível no momento
+let bufferMissao = null;     // edição da missão em andamento (antes de salvar)
+
+
+/* =====================================================================
+   SEÇÃO 4 — PERSISTÊNCIA (localStorage, migração, backup)
+   ===================================================================== */
+
+// Carrega o estado salvo; se não existir ou estiver corrompido, começa do zero
+function carregar() {
+  let bruto = null;
+  try {
+    bruto = localStorage.getItem(CHAVE_ARMAZENAMENTO);
+    if (!bruto) return estadoPadrao();
+    return migrar(JSON.parse(bruto));
+  } catch (erro) {
+    console.error('Falha ao carregar dados:', erro);
+    // Guarda uma cópia do texto corrompido para não perder nada sem querer
+    try { if (bruto) localStorage.setItem(CHAVE_ARMAZENAMENTO + '.corrompido', bruto); } catch (e) { /* ignora */ }
+    return estadoPadrao();
+  }
+}
+
+// Ajusta dados antigos/incompletos ao formato atual, preenchendo o que faltar
+function migrar(d) {
+  if (!d || typeof d !== 'object' || typeof d.versao !== 'number') {
+    throw new Error('Formato de dados inválido.');
+  }
+  const base = estadoPadrao();
+  // Exemplo de migração futura:
+  // if (d.versao < 2) { ...converter campos da v1 para a v2... }
+  const jogador = (d.jogador && typeof d.jogador === 'object') ? d.jogador : {};
+  const resultado = {
+    ...base,
+    ...d,
+    versao: VERSAO_DADOS,
+    jogador: {
+      ...base.jogador,
+      ...jogador,
+      xpTotal: Math.max(0, Number(jogador.xpTotal) || 0),
+      atributos: { ...base.jogador.atributos, ...(jogador.atributos || {}) },
+      titulos: Array.isArray(jogador.titulos) ? jogador.titulos : base.jogador.titulos
+    },
+    missao: Array.isArray(d.missao) ? d.missao : base.missao,
+    descanso: Array.isArray(d.descanso) ? d.descanso : base.descanso,
+    dia: (d.dia && typeof d.dia.data === 'string') ? { ...novoDia(d.dia.data), ...d.dia } : base.dia,
+    recuperacoes: Array.isArray(d.recuperacoes) ? d.recuperacoes : [],
+    treinos: Array.isArray(d.treinos) ? d.treinos : [],
+    xpTreinoPorDia: (d.xpTreinoPorDia && typeof d.xpTreinoPorDia === 'object') ? d.xpTreinoPorDia : {},
+    estatisticas: { ...base.estatisticas, ...(d.estatisticas || {}) }
+  };
+  // Garante que o progresso do dia seja um objeto
+  if (!resultado.dia.progresso || typeof resultado.dia.progresso !== 'object') resultado.dia.progresso = {};
+  // Dados antigos (sem efeitos visuais) ou valor inválido: usa o padrão, sem perder nada
+  if (!MODOS_EFEITOS.includes(resultado.efeitos)) resultado.efeitos = base.efeitos;
+  resultado.giroscopio = resultado.giroscopio === true;
+  return resultado;
+}
+
+// Controla para o aviso de erro de armazenamento aparecer só uma vez por sessão
+let erroArmazenamentoAvisado = false;
+
+// Grava o estado inteiro na chave única do localStorage
+function salvar() {
+  try {
+    localStorage.setItem(CHAVE_ARMAZENAMENTO, JSON.stringify(estado));
+  } catch (erro) {
+    console.error('Falha ao salvar:', erro);
+    // Mostra o aviso apenas na primeira falha (evita encher a fila de avisos)
+    if (!erroArmazenamentoAvisado) {
+      erroArmazenamentoAvisado = true;
+      mostrarAviso({ titulo: '[ERRO DE ARMAZENAMENTO]', tipo: 'alerta', html: '<p>Não foi possível salvar os dados neste aparelho/navegador (modo privado ou armazenamento bloqueado). Exporte um backup em Config.</p>' });
+    }
+  }
+}
+
+// Baixa um arquivo JSON com todos os dados (backup)
+function exportarDados() {
+  const texto = JSON.stringify(estado, null, 2);
+  const blob = new Blob([texto], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `sistema-treino-backup-${dataLocal()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Libera a memória do arquivo temporário um pouco depois
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+// Lê um arquivo JSON escolhido pelo usuário e substitui os dados atuais
+function importarArquivo(arquivo) {
+  const leitor = new FileReader();
+  leitor.onload = async () => {
+    let dados;
+    try {
+      const obj = JSON.parse(leitor.result);
+      dados = migrar(obj); // valida e ajusta o formato
+    } catch (erro) {
+      mostrarAviso({ titulo: '[IMPORTAÇÃO FALHOU]', tipo: 'alerta', html: '<p>O arquivo não é um backup válido do SISTEMA DE TREINO.</p>' });
+      return;
+    }
+    const ok = await confirmar('[IMPORTAR BACKUP]', `Substituir TODOS os dados atuais pelos do arquivo (${dados.treinos.length} treinos, jogador "${dados.jogador.nome}")?`, 'Substituir');
+    if (!ok) return;
+    estado = dados;
+    bufferMissao = null;
+    processarVirada();   // aplica a virada de dia caso o backup seja antigo
+    verificarTitulos();
+    salvar();
+    aplicarEfeitos();    // usa o modo de efeitos que veio no backup
+    renderizar();
+    mostrarAviso({ titulo: '[BACKUP RESTAURADO]', tipo: 'sucesso', html: '<p>Dados importados com sucesso.</p>' });
+  };
+  leitor.readAsText(arquivo);
+}
+
+
+/* =====================================================================
+   SEÇÃO 5 — REGRAS DE XP, NÍVEL, RANK E ATRIBUTOS
+   ===================================================================== */
+
+// XP necessário para sair do nível n para o n+1: 100 * n^1.5 (arredondado)
+function xpParaProximo(n) {
+  return Math.round(100 * Math.pow(n, 1.5));
+}
+
+// A partir do XP total, calcula nível atual, XP dentro do nível e XP necessário
+function nivelDoXp(xpTotal) {
+  let nivel = 1;
+  let resto = Math.max(0, xpTotal);
+  while (resto >= xpParaProximo(nivel)) {
+    resto -= xpParaProximo(nivel);
+    nivel++;
+  }
+  return { nivel, xpNoNivel: resto, xpNecessario: xpParaProximo(nivel) };
+}
+
+// Rank derivado do nível
+function rankDoNivel(nivel) {
+  let rank = 'E';
+  for (const faixa of RANKS) if (nivel >= faixa.min) rank = faixa.rank;
+  return rank;
+}
+
+// Pontos de volume de UMA série:
+//  - força: reps * (1 + kg/20)   (peso corporal conta como kg = 0)
+//  - cardio: km * 30 + minutos * 1
+function pontosSerie(serie, categoria) {
+  if (categoria === 'cardio') {
+    return (Number(serie.km) || 0) * 30 + (Number(serie.min) || 0);
+  }
+  const reps = Number(serie.reps) || 0;
+  const kg = Number(serie.kg) || 0;
+  return reps * (1 + kg / 20);
+}
+
+// Soma dos pontos de todas as séries de um exercício
+function pontosExercicio(ex) {
+  return ex.series.reduce((soma, s) => soma + pontosSerie(s, ex.categoria), 0);
+}
+
+// Calcula XP e atributos de um treino, respeitando o teto diário
+function calcularTreino(treino, data) {
+  // Volume total do treino em pontos
+  const pontosTotal = treino.exercicios.reduce((soma, ex) => soma + pontosExercicio(ex), 0);
+  // XP "bruto" antes do teto
+  const xpBruto = Math.round(pontosTotal / DIVISOR_XP);
+  // Quanto de XP de treino ainda cabe hoje
+  const jaGanho = estado.xpTreinoPorDia[data] || 0;
+  const xp = Math.max(0, Math.min(xpBruto, TETO_XP_TREINO_DIA - jaGanho));
+  // Fator de redução aplicado também aos atributos quando o teto corta o XP
+  const fator = xpBruto > 0 ? xp / xpBruto : 0;
+  // Pontos de atributo: cada exercício dá max(1, pontos/100) ao seu atributo
+  const atributos = { FOR: 0, AGI: 0, VIT: 0, RES: 0 };
+  for (const ex of treino.exercicios) {
+    const p = pontosExercicio(ex);
+    if (p <= 0) continue;
+    const attr = (CATEGORIAS[ex.categoria] || CATEGORIAS.core).atributo;
+    atributos[attr] += Math.max(1, Math.round(p / 100));
+  }
+  // Volume total também treina Resistência: +1 a cada 300 pontos
+  atributos.RES += Math.floor(pontosTotal / 300);
+  // Aplica o fator do teto diário
+  for (const k of Object.keys(atributos)) atributos[k] = Math.round(atributos[k] * fator);
+  return { pontosTotal, xpBruto, xp, atributos, limitado: xp < xpBruto };
+}
+
+// Adiciona XP ao jogador e mostra o aviso de subida de nível, se houver
+function ganharXp(qtd) {
+  if (qtd <= 0) return;
+  const antes = nivelDoXp(estado.jogador.xpTotal);
+  estado.jogador.xpTotal += qtd;
+  const depois = nivelDoXp(estado.jogador.xpTotal);
+  if (depois.nivel > antes.nivel) {
+    const rankAntes = rankDoNivel(antes.nivel);
+    const rankDepois = rankDoNivel(depois.nivel);
+    mostrarAviso({
+      titulo: '[NÍVEL AUMENTOU]',
+      tipo: 'nivel',
+      html: `<div class="nivel-anim">${depois.nivel}</div>
+             <p class="voz ouro" style="text-align:center">Nível ${antes.nivel} → ${depois.nivel}</p>
+             ${rankDepois !== rankAntes ? `<p class="voz ouro" style="text-align:center">[RANK ELEVADO] ${rankAntes} → ${rankDepois}</p>` : ''}
+             <p class="suave" style="text-align:center">Próximo nível: ${depois.xpNecessario} XP</p>`,
+      botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
+    });
+    vibrar([80, 60, 160]);
+  }
+}
+
+// Remove XP (usado ao excluir um treino do histórico); nunca fica negativo
+function perderXp(qtd) {
+  estado.jogador.xpTotal = Math.max(0, estado.jogador.xpTotal - Math.max(0, qtd));
+}
+
+// Desbloqueia títulos cujos marcos foram atingidos
+function verificarTitulos() {
+  for (const t of TITULOS) {
+    if (!estado.jogador.titulos.includes(t.id) && t.teste(estado)) {
+      estado.jogador.titulos.push(t.id);
+      mostrarAviso({
+        titulo: '[TÍTULO DESBLOQUEADO]',
+        tipo: 'nivel',
+        html: `<p class="voz ouro" style="text-align:center;font-size:20px">« ${esc(t.nome)} »</p>
+               <p style="text-align:center">${esc(t.desc)}</p>
+               <p class="suave" style="text-align:center">Equipe o título na janela de Status.</p>`
+      });
+    }
+  }
+}
+
+
+/* =====================================================================
+   SEÇÃO 6 — REGRAS DA MISSÃO, DESCANSO, RECUPERAÇÃO E PENALIDADE
+   ===================================================================== */
+
+// Diz se a data cai num dia da semana marcado como descanso
+function ehDiaDescanso(data) {
+  return estado.descanso.includes(diaDaSemana(data));
+}
+
+// Quantos dias de recuperação já foram usados na semana da data
+function recuperacoesNaSemana(data) {
+  const ini = inicioSemana(data);
+  return estado.recuperacoes.filter(r => inicioSemana(r) === ini).length;
+}
+
+// Hoje a missão é opcional? (descanso fixo ou recuperação)
+function missaoOpcionalHoje() {
+  return ehDiaDescanso(estado.dia.data) || estado.dia.recuperacao;
+}
+
+// Processa a virada de dia: avalia os dias que passaram, zera a sequência
+// e cria a penalidade se uma missão obrigatória ficou sem concluir.
+// Retorna true se houve virada.
+function processarVirada() {
+  const hoje = dataLocal();
+  const d = estado.dia;
+  if (d.data === hoje) return false;
+
+  // Relógio do aparelho voltou no tempo: apenas reinicia o dia sem punir
+  if (d.data > hoje) {
+    estado.dia = novoDia(hoje);
+    return true;
+  }
+
+  // Percorre cada dia desde o último dia registrado até ontem
+  let falhas = 0;
+  let ultimaFalha = null;
+  const streakAntes = estado.streak;
+  for (let data = d.data; data < hoje; data = somarDias(data, 1)) {
+    const ehPrimeiro = data === d.data;              // único dia com progresso salvo
+    const concluida = ehPrimeiro && d.concluida;      // missão daquele dia foi feita?
+    const descanso = ehDiaDescanso(data) || estado.recuperacoes.includes(data) || (ehPrimeiro && d.recuperacao);
+    if (concluida || descanso) continue;              // dia ok: sequência não quebra
+    falhas++;
+    ultimaFalha = data;
+  }
+
+  if (falhas > 0) {
+    // Missão não cumprida: sequência volta a 0 e surge a penalidade leve
+    estado.streak = 0;
+    estado.penalidade = {
+      dataFalha: ultimaFalha,           // último dia que falhou
+      diasPerdidos: falhas,             // quantos dias obrigatórios falharam
+      streakAnterior: streakAntes,      // sequência antes de zerar (para recuperação retroativa)
+      criadaEm: hoje,                   // data em que a penalidade apareceu
+      avisada: false,                   // já mostrou o aviso de abertura?
+      itens: PENALIDADE_PADRAO.map(i => ({ ...i, feito: 0 }))
+    };
+  } else if (estado.penalidade && estado.penalidade.criadaEm < hoje) {
+    // Penalidade antiga não cumprida simplesmente expira (sem acumular)
+    estado.penalidade = null;
+  }
+
+  // Começa o novo dia
+  estado.dia = novoDia(hoje);
+
+  // Limpeza: remove registros velhos que só servem para regras recentes
+  const limite = somarDias(hoje, -40);
+  estado.recuperacoes = estado.recuperacoes.filter(r => r >= limite);
+  for (const data of Object.keys(estado.xpTreinoPorDia)) {
+    if (data < somarDias(hoje, -7)) delete estado.xpTreinoPorDia[data];
+  }
+  return true;
+}
+
+// Verifica se todos os itens da missão foram cumpridos e dá a recompensa
+function verificarMissao() {
+  const d = estado.dia;
+  if (d.concluida || !estado.missao.length) return;
+  const completa = estado.missao.every(i => (d.progresso[i.id] || 0) >= i.meta);
+  if (!completa) return;
+  d.concluida = true;
+  estado.streak++;
+  estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
+  estado.estatisticas.missoesConcluidas++;
+  // Aviso de recompensa vem antes do aviso de nível
+  mostrarAviso({
+    titulo: '[MISSÃO DIÁRIA CONCLUÍDA]',
+    tipo: 'sucesso',
+    html: `<p class="voz ok">Recompensa: +${BONUS_MISSAO} XP</p>
+           <p>Sequência atual: <b>${estado.streak}</b> dia(s).</p>
+           <p class="suave">Bom trabalho. Descanse bem e hidrate-se.</p>`
+  });
+  ganharXp(BONUS_MISSAO);
+  verificarTitulos();
+  vibrar(150);
+}
+
+// Tamanho do passo dos botões +/– conforme a unidade e a meta
+function passoDoItem(item) {
+  const u = String(item.unidade || '').toLowerCase();
+  if (u === 'km') return 0.25;
+  if (u.startsWith('seg') || u === 's') return 10;
+  if (u.startsWith('min')) return 1;
+  return item.meta >= 20 ? 5 : 1;
+}
+
+// Muda o progresso de um item (limitado entre 0 e a meta)
+function ajustarProgresso(valorAtual, delta, meta) {
+  const novo = Math.round((valorAtual + delta) * 100) / 100;
+  return Math.min(meta, Math.max(0, novo));
+}
+
+// Verifica se a penalidade foi cumprida e dá a pequena recompensa
+function verificarPenalidade() {
+  const p = estado.penalidade;
+  if (!p) return;
+  if (!p.itens.every(i => i.feito >= i.meta)) return;
+  estado.penalidade = null;
+  estado.estatisticas.penalidadesCumpridas++;
+  mostrarAviso({
+    titulo: '[PENALIDADE CUMPRIDA]',
+    tipo: 'sucesso',
+    html: `<p class="voz ok">+${XP_PENALIDADE} XP</p><p>O sistema registra sua persistência. A sequência recomeça hoje.</p>`
+  });
+  ganharXp(XP_PENALIDADE);
+  verificarTitulos();
+}
+
+
+/* =====================================================================
+   SEÇÃO 7 — AVISOS DO SISTEMA (modal com fila)
+   ===================================================================== */
+
+// Fila de avisos: só um aparece por vez
+const filaAvisos = [];
+let avisoAberto = false;
+
+// Enfileira um aviso; retorna uma Promise com o valor do botão clicado
+function mostrarAviso({ titulo, html, tipo = 'normal', botoes = [{ texto: 'OK', valor: true, classe: 'primario' }] }) {
+  return new Promise(resolver => {
+    filaAvisos.push({ titulo, html, tipo, botoes, resolver });
+    proximoAviso();
+  });
+}
+
+// Exibe o próximo aviso da fila, se nenhum estiver aberto
+function proximoAviso() {
+  if (avisoAberto || !filaAvisos.length) return;
+  const aviso = filaAvisos.shift();
+  avisoAberto = true;
+  const overlay = document.getElementById('overlay');
+  const modal = document.getElementById('modal');
+  // Classe de cor conforme o tipo (alerta = vermelho, nivel = dourado, sucesso = verde)
+  modal.className = 'janela' + (aviso.tipo === 'alerta' ? ' alerta' : '') + ` tipo-${aviso.tipo}`;
+  modal.innerHTML = `<div class="janela-titulo">${esc(aviso.titulo)}</div>
+    <div>${aviso.html}</div>
+    <div class="linha-botoes">${aviso.botoes.map((b, i) =>
+      `<button class="btn ${b.classe || ''}" data-indice="${i}">${esc(b.texto)}</button>`).join('')}</div>`;
+  // Liga cada botão ao fechamento do aviso
+  modal.querySelectorAll('button[data-indice]').forEach(botao => {
+    botao.addEventListener('click', () => {
+      const b = aviso.botoes[Number(botao.dataset.indice)];
+      overlay.classList.add('oculto');
+      overlay.onclick = null;  // desliga o "tocar em qualquer lugar para fechar"
+      avisoAberto = false;
+      fx('avisoFechado');      // encerra efeitos do aviso (explosão, digitação)
+      aviso.resolver(b.valor);
+      renderizar();      // atualiza a tela após o aviso
+      proximoAviso();    // mostra o próximo, se houver
+    });
+  });
+  // Avisos de nível/título (um único botão) fecham com um toque em qualquer lugar
+  if (aviso.tipo === 'nivel' && aviso.botoes.length === 1) {
+    const abertoEm = Date.now();
+    modal.insertAdjacentHTML('beforeend', '<p class="dica-fechar">toque para continuar</p>');
+    overlay.onclick = ev => {
+      // Ignora toques logo na abertura (evita fechar sem querer com toque duplo)
+      if (Date.now() - abertoEm < 400) return;
+      // Botões e campos já tratam o próprio clique
+      if (ev.target.closest('button, select, input, a')) return;
+      const botao = modal.querySelector('button[data-indice="0"]');
+      if (botao) botao.click();
+    };
+  } else {
+    overlay.onclick = null;
+  }
+  overlay.classList.remove('oculto');
+  // Reinicia a animação de surgimento
+  modal.style.animation = 'none';
+  void modal.offsetWidth;
+  modal.style.animation = '';
+  // Efeitos de abertura (digitação do título, glitch, clarão, explosão de nível)
+  fx('avisoAberto', modal, aviso);
+}
+
+// Pergunta de confirmação (Cancelar / Confirmar) -> Promise<boolean>
+function confirmar(titulo, texto, textoSim = 'Confirmar') {
+  return mostrarAviso({
+    titulo,
+    tipo: 'alerta',
+    html: `<p>${esc(texto)}</p>`,
+    botoes: [
+      { texto: 'Cancelar', valor: false, classe: 'secundario' },
+      { texto: textoSim, valor: true, classe: 'perigo' }
+    ]
+  });
+}
+
+// Avisos que aparecem ao abrir o app (penalidade e missão do dia)
+function avisosDeAbertura() {
+  const hoje = dataLocal();
+  const p = estado.penalidade;
+  // 1) Aviso de penalidade (uma vez só)
+  if (p && !p.avisada) {
+    p.avisada = true;
+    salvar();
+    const lista = p.itens.map(i => `<li>${esc(i.nome)}: ${fmtNum(i.meta)} ${esc(i.unidade)}</li>`).join('');
+    mostrarAviso({
+      titulo: '[PENALIDADE]',
+      tipo: 'alerta',
+      html: `<p class="voz ruim">A missão diária de ${esc(formatarData(p.dataFalha))} não foi cumprida${p.diasPerdidos > 1 ? ` (${p.diasPerdidos} dias obrigatórios sem missão)` : ''}.</p>
+             <p>Sequência: ${p.streakAnterior} → 0.</p>
+             <p>Missão de penalidade:</p><ul style="margin-left:18px">${lista}</ul>
+             <div class="aviso-saude">Se estiver com dor ou doente, use "Dia de recuperação". Nenhuma missão vale uma lesão.</div>`,
+      botoes: [
+        { texto: 'Fechar', valor: false, classe: 'secundario' },
+        { texto: 'Ver penalidade', valor: true, classe: 'perigo' }
+      ]
+    }).then(v => { if (v) trocarAba('missao'); });
+  }
+  // 2) Aviso da missão do dia (uma vez por dia)
+  if (estado.avisoMissaoVisto !== hoje) {
+    estado.avisoMissaoVisto = hoje;
+    salvar();
+    if (estado.dia.concluida) return;
+    if (missaoOpcionalHoje()) {
+      mostrarAviso({
+        titulo: '[DIA DE DESCANSO]',
+        html: `<p class="voz">Hoje não há missão obrigatória.</p><p>A sequência está protegida. Recuperar também é treinar.</p>`
+      });
+    } else {
+      const lista = estado.missao.map(i => `<li>${esc(i.nome)}: ${fmtNum(i.meta)} ${esc(i.unidade)}</li>`).join('');
+      mostrarAviso({
+        titulo: '[MISSÃO DIÁRIA DISPONÍVEL]',
+        html: `<p class="voz">Objetivos de hoje:</p><ul style="margin-left:18px">${lista}</ul>
+               <p class="suave">Recompensa: +${BONUS_MISSAO} XP e sequência mantida.</p>`,
+        botoes: [
+          { texto: 'Depois', valor: false, classe: 'secundario' },
+          { texto: 'Ver missão', valor: true, classe: 'primario' }
+        ]
+      }).then(v => { if (v) trocarAba('missao'); });
+    }
+  }
+}
+
+
+/* =====================================================================
+   SEÇÃO 8 — RENDERIZAÇÃO (monta o HTML de cada aba)
+   ===================================================================== */
+
+// Atualiza cabeçalho, navegação e a aba ativa
+function renderizar() {
+  renderTopo();
+  renderNav();
+  const mapa = { status: renderStatus, missao: renderMissao, treino: renderTreino, historico: renderHistorico, config: renderConfig };
+  (mapa[abaAtiva] || renderStatus)();
+  fx('aposRender', abaAtiva); // anima números, barras e itens que mudaram
+}
+
+// Troca a aba visível
+function trocarAba(aba) {
+  abaAtiva = aba;
+  document.querySelectorAll('.aba').forEach(s => { s.hidden = s.id !== 'aba-' + aba; });
+  renderizar();
+  window.scrollTo(0, 0);
+  fx('trocouAba', aba); // janelas da nova aba "materializam"
+}
+
+// Cabeçalho com nome do app, nível e data
+function renderTopo() {
+  const info = nivelDoXp(estado.jogador.xpTotal);
+  document.getElementById('topo').innerHTML =
+    `<div class="logo">SISTEMA DE TREINO</div>
+     <div class="sub">Nv. ${info.nivel} · Rank ${rankDoNivel(info.nivel)} · ${esc(formatarData(estado.dia.data))}</div>`;
+}
+
+// Destaca a aba ativa e marca a Missão quando há algo pendente
+function renderNav() {
+  const pendente = !!estado.penalidade || (!estado.dia.concluida && !missaoOpcionalHoje() && estado.missao.length > 0);
+  document.querySelectorAll('#nav button').forEach(b => {
+    b.classList.toggle('ativa', b.dataset.aba === abaAtiva);
+    const marca = b.querySelector('.marca');
+    if (b.dataset.aba === 'missao') {
+      if (pendente && !marca) b.insertAdjacentHTML('beforeend', '<span class="marca"></span>');
+      if (!pendente && marca) marca.remove();
+    }
+  });
+}
+
+// ---------- Aba STATUS ----------
+function renderStatus() {
+  const j = estado.jogador;
+  const info = nivelDoXp(j.xpTotal);
+  const rank = rankDoNivel(info.nivel);
+  const pct = Math.min(100, Math.round((info.xpNoNivel / info.xpNecessario) * 100));
+  const hoje = estado.dia.data;
+  const xpHoje = estado.xpTreinoPorDia[hoje] || 0;
+  // Opções de título (apenas os desbloqueados)
+  const opcoesTitulo = TITULOS.filter(t => j.titulos.includes(t.id))
+    .map(t => `<option value="${t.id}" ${t.id === j.titulo ? 'selected' : ''}>${esc(t.nome)}</option>`).join('');
+  // Texto do estado da missão de hoje
+  let estadoMissao;
+  if (estado.dia.concluida) estadoMissao = '<span class="voz ok">[CONCLUÍDA]</span>';
+  else if (estado.dia.recuperacao) estadoMissao = '<span class="voz ouro">[RECUPERAÇÃO]</span>';
+  else if (ehDiaDescanso(hoje)) estadoMissao = '<span class="voz ouro">[DESCANSO]</span>';
+  else estadoMissao = '<span class="voz ruim">[PENDENTE]</span>';
+
+  document.getElementById('aba-status').innerHTML = `
+    <div class="janela">
+      <div class="janela-titulo">[ STATUS ]</div>
+      <div class="linha-nome">
+        <div><span class="rotulo" style="margin-top:0">Nome</span><strong>${esc(j.nome)}</strong></div>
+        <button class="btn-mini" data-acao="ir-config-nome">editar</button>
+      </div>
+      <div class="grade-2" style="margin-top:12px">
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Nível</span><span class="valor-grande" data-contar="nivel">${info.nivel}</span></div>
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Rank</span><span class="valor-grande rank-${rank}">${rank}</span></div>
+      </div>
+      <span class="rotulo">XP — <span data-contar="xp-nivel">${info.xpNoNivel}</span> / ${info.xpNecessario}</span>
+      <div class="barra"><div class="barra-preench" data-fx-barra="xp" style="width:${pct}%"></div></div>
+      <span class="rotulo">Título equipado</span>
+      <select data-campo="titulo">${opcoesTitulo}</select>
+      <div class="grade-2" style="margin-top:12px">
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Sequência</span><span class="valor-grande" data-contar="streak">${estado.streak}</span><small class="suave">dia(s)</small></div>
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Melhor</span><span class="valor-grande" data-contar="melhor-streak">${estado.melhorStreak}</span><small class="suave">dia(s)</small></div>
+      </div>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ ATRIBUTOS ]</div>
+      <div class="atributos">
+        ${['FOR', 'AGI', 'VIT', 'RES'].map(k => `
+          <div class="atributo"><span class="rotulo" style="margin:0">${k}</span><b data-contar="atr-${k}">${BASE_ATRIBUTO + (Number(j.atributos[k]) || 0)}</b>
+          <small>${DESCRICAO_ATRIBUTOS[k]}</small></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ HOJE ]</div>
+      <p>Missão diária: ${estadoMissao}</p>
+      <p>XP de treino hoje: <b>${xpHoje}</b> / ${TETO_XP_TREINO_DIA}</p>
+      ${estado.penalidade ? '<p class="voz ruim">[PENALIDADE PENDENTE] veja a aba Missão.</p>' : ''}
+      <p class="suave">Treinos registrados: ${estado.treinos.length} · XP total: <span data-contar="xp-total">${j.xpTotal}</span></p>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ TÍTULOS ]</div>
+      ${TITULOS.map(t => {
+        const tem = j.titulos.includes(t.id);
+        return `<div class="titulo-item ${tem ? '' : 'bloqueado'}">${tem ? '<span class="destaque">◆</span>' : '◇'} <b>${esc(t.nome)}</b> — ${esc(t.desc)}</div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ---------- Aba MISSÃO ----------
+function renderMissao() {
+  const d = estado.dia;
+  const hoje = d.data;
+  const p = estado.penalidade;
+  let html = '';
+
+  // Janela de penalidade (se houver)
+  if (p) {
+    const usadasSemanaFalha = recuperacoesNaSemana(p.dataFalha);
+    const podeRetroativo = p.diasPerdidos === 1 && usadasSemanaFalha < LIMITE_RECUPERACAO_SEMANA;
+    html += `<div class="janela alerta penalidade">
+      <div class="janela-titulo">[ PENALIDADE ]</div>
+      <p class="voz ruim">Missão de ${esc(formatarData(p.dataFalha))} não cumprida. Sequência zerada.</p>
+      ${p.itens.map((item, i) => cardItem({
+        nome: item.nome, valor: item.feito, meta: item.meta, unidade: item.unidade,
+        passo: passoDoItem(item), acaoMais: 'pen-mais', acaoMenos: 'pen-menos', acaoConcluir: 'pen-concluir', chave: i
+      })).join('')}
+      <div class="aviso-saude">Se estiver com dor ou doente, use "Dia de recuperação". Nenhuma missão vale uma lesão.</div>
+      ${podeRetroativo
+        ? `<button class="btn" data-acao="pen-recuperacao">Aquele dia foi de recuperação (doente/dor)</button>
+           <p class="suave">Restaura a sequência anterior (${p.streakAnterior}) e conta 1 recuperação naquela semana (${usadasSemanaFalha}/${LIMITE_RECUPERACAO_SEMANA} usadas).</p>`
+        : `<p class="suave">${p.diasPerdidos > 1 ? 'Recuperação retroativa só vale para 1 dia perdido.' : 'Limite de recuperações daquela semana já foi usado.'}</p>`}
+      <p class="suave">Recompensa: +${XP_PENALIDADE} XP. Se não cumprir, a penalidade expira amanhã.</p>
+    </div>`;
+  }
+
+  // Janela da missão diária
+  let cabecalho;
+  if (d.concluida) cabecalho = '<p class="voz ok">[MISSÃO CONCLUÍDA] Recompensa recebida.</p>';
+  else if (d.recuperacao) cabecalho = '<p class="voz ouro">[DIA DE RECUPERAÇÃO] Descanse. A sequência está protegida.</p>';
+  else if (ehDiaDescanso(hoje)) cabecalho = '<p class="voz ouro">[DIA DE DESCANSO] Missão opcional hoje.</p>';
+  else cabecalho = `<p class="voz">[MISSÃO DIÁRIA DISPONÍVEL]</p><p class="suave">Conclua todos os itens: +${BONUS_MISSAO} XP e sequência mantida.</p>`;
+
+  html += `<div class="janela">
+    <div class="janela-titulo">[ MISSÃO DIÁRIA ]</div>
+    <p class="suave" style="text-align:center">${esc(formatarData(hoje))}</p>
+    ${cabecalho}
+    ${estado.missao.length ? estado.missao.map(item => cardItem({
+      nome: item.nome, valor: d.progresso[item.id] || 0, meta: item.meta, unidade: item.unidade,
+      passo: passoDoItem(item), acaoMais: 'mis-mais', acaoMenos: 'mis-menos', acaoConcluir: 'mis-concluir', chave: item.id
+    })).join('') : '<p class="vazio">Nenhum item na missão. Configure em Config.</p>'}
+  </div>`;
+
+  // Janela do dia de recuperação (só se a missão de hoje ainda é obrigatória)
+  if (!d.concluida && !missaoOpcionalHoje()) {
+    const usadas = recuperacoesNaSemana(hoje);
+    const pode = usadas < LIMITE_RECUPERACAO_SEMANA;
+    html += `<div class="janela">
+      <div class="janela-titulo">[ RECUPERAÇÃO ]</div>
+      <div class="aviso-saude">Se estiver com dor ou doente, use "Dia de recuperação". Transforma hoje em descanso, sem penalidade e sem quebrar a sequência.</div>
+      <button class="btn" data-acao="recuperacao-hoje" ${pode ? '' : 'disabled'}>Dia de recuperação (${usadas}/${LIMITE_RECUPERACAO_SEMANA} nesta semana)</button>
+      ${pode ? '' : '<p class="suave">Limite semanal atingido. Se estiver mal, descanse mesmo assim: a saúde vem antes da sequência.</p>'}
+    </div>`;
+  }
+  document.getElementById('aba-missao').innerHTML = html;
+}
+
+// Cartão de um item de missão/penalidade com barra e botões grandes
+function cardItem({ nome, valor, meta, unidade, passo, acaoMais, acaoMenos, acaoConcluir, chave }) {
+  const feito = valor >= meta;
+  const pct = meta > 0 ? Math.min(100, Math.round((valor / meta) * 100)) : 0;
+  // Chave única do item para os efeitos (barra animada e efeito de conclusão)
+  const chaveFx = esc(`${acaoMais}-${chave}`);
+  return `<div class="item-missao ${feito ? 'feito' : ''}" data-fx-item="${chaveFx}">
+    ${feito ? '<span class="selo-concluido">[CONCLUÍDO]</span>' : ''}
+    <div class="item-topo"><strong>${esc(nome)}</strong><span>${fmtNum(valor)} / ${fmtNum(meta)} ${esc(unidade)}</span></div>
+    <div class="barra"><div class="barra-preench ${feito ? 'cheia' : ''}" data-fx-barra="${chaveFx}" style="width:${pct}%"></div></div>
+    <div class="linha-botoes">
+      <button class="btn" data-acao="${acaoMenos}" data-chave="${esc(chave)}" ${valor <= 0 ? 'disabled' : ''}>− ${fmtNum(passo)}</button>
+      <button class="btn" data-acao="${acaoMais}" data-chave="${esc(chave)}" ${feito ? 'disabled' : ''}>+ ${fmtNum(passo)}</button>
+      <button class="btn ok" data-acao="${acaoConcluir}" data-chave="${esc(chave)}" ${feito ? 'disabled' : ''}>${feito ? 'Feito' : 'Concluir'}</button>
+    </div>
+  </div>`;
+}
+
+// ---------- Aba TREINO ----------
+function renderTreino() {
+  const r = estado.rascunho;
+  const hoje = estado.dia.data;
+  const xpHoje = estado.xpTreinoPorDia[hoje] || 0;
+  let html = `<div class="janela">
+    <div class="janela-titulo">[ REGISTRO DE TREINO ]</div>
+    <p class="suave">XP de treino hoje: <b>${xpHoje}</b> / ${TETO_XP_TREINO_DIA} (teto diário)</p>
+    <label class="rotulo" for="novo-ex-nome">Exercício</label>
+    <input id="novo-ex-nome" list="lista-exercicios" placeholder="Ex.: Supino reto" autocomplete="off">
+    <datalist id="lista-exercicios">${nomesSugeridos().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <label class="rotulo" for="novo-ex-cat">Categoria</label>
+    <select id="novo-ex-cat">${Object.entries(CATEGORIAS).map(([k, c]) => `<option value="${k}">${c.nome} (${c.atributo})</option>`).join('')}</select>
+    <button class="btn primario" data-acao="ex-adicionar">+ Adicionar exercício</button>
+  </div>`;
+
+  if (r && r.exercicios.length) {
+    // Cartões dos exercícios do treino atual
+    html += r.exercicios.map((ex, i) => cardExercicio(ex, i)).join('');
+    // Prévia de XP e atributos
+    const calc = calcularTreino(r, hoje);
+    const atr = Object.entries(calc.atributos).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ') || 'nenhum';
+    html += `<div class="janela">
+      <div class="janela-titulo">[ RESUMO ]</div>
+      <p>Volume: <b>${fmtNum(Math.round(calc.pontosTotal))}</b> pontos</p>
+      <p>XP previsto: <b>+${calc.xp}</b>${calc.limitado ? ` <span class="voz ouro">[LIMITE DIÁRIO]</span> (seria ${calc.xpBruto})` : ''}</p>
+      <p>Atributos: ${atr}</p>
+      <button class="btn ok" data-acao="treino-salvar">Salvar treino</button>
+      <button class="btn secundario" data-acao="treino-descartar">Descartar treino</button>
+    </div>`;
+  } else {
+    html += '<p class="vazio">Nenhum exercício no treino atual. Adicione o primeiro acima.</p>';
+  }
+  document.getElementById('aba-treino').innerHTML = html;
+}
+
+// Cartão de um exercício do treino em andamento
+function cardExercicio(ex, i) {
+  const cardio = ex.categoria === 'cardio';
+  // Última série: a do próprio treino ou, se não houver, a do histórico
+  const ultima = ex.series[ex.series.length - 1] || ex.referencia || null;
+  const series = ex.series.map((s, j) => `
+    <li><span>${j + 1}. ${descreverSerie(s, cardio)}</span>
+      <button class="btn-mini perigo" data-acao="serie-remover" data-i="${i}" data-j="${j}" aria-label="Remover série">x</button></li>`).join('');
+  // Campos da nova série, já preenchidos com a última série (agiliza)
+  const campos = cardio
+    ? `<div><label>Distância (km)</label><input inputmode="decimal" data-campo-serie="km" value="${ultima && ultima.km ? fmtNum(ultima.km) : ''}"></div>
+       <div><label>Tempo (min)</label><input inputmode="decimal" data-campo-serie="min" value="${ultima && ultima.min ? fmtNum(ultima.min) : ''}"></div>`
+    : `<div><label>Reps (ou seg)</label><input inputmode="numeric" data-campo-serie="reps" value="${ultima && ultima.reps ? fmtNum(ultima.reps) : ''}"></div>
+       <div><label>Carga (kg)</label><input inputmode="decimal" data-campo-serie="kg" value="${ultima && ultima.kg ? fmtNum(ultima.kg) : ''}" placeholder="0 = corporal"></div>`;
+  const cat = CATEGORIAS[ex.categoria] || CATEGORIAS.core;
+  return `<div class="janela card-ex" id="ex-${i}">
+    <div class="card-ex-topo">
+      <div><strong>${esc(ex.nome)}</strong> <span class="tag">${cat.nome} · ${cat.atributo}</span></div>
+      <button class="btn-mini perigo" data-acao="ex-remover" data-i="${i}">remover</button>
+    </div>
+    ${ex.referencia && !ex.series.length ? `<p class="suave">Último registro: ${descreverSerie(ex.referencia, cardio)}</p>` : ''}
+    <ul class="lista-series">${series || '<li class="suave">Nenhuma série ainda.</li>'}</ul>
+    <div class="campos-serie">${campos}</div>
+    <div class="linha-botoes">
+      <button class="btn" data-acao="serie-adicionar" data-i="${i}">+ Série</button>
+      <button class="btn primario" data-acao="serie-repetir" data-i="${i}" ${ultima ? '' : 'disabled'}>Repetir última</button>
+    </div>
+  </div>`;
+}
+
+// Texto curto de uma série ("10 reps × 40 kg" ou "2 km · 15 min")
+function descreverSerie(s, cardio) {
+  if (cardio) {
+    const partes = [];
+    if (s.km) partes.push(`${fmtNum(s.km)} km`);
+    if (s.min) partes.push(`${fmtNum(s.min)} min`);
+    return partes.join(' · ') || '—';
+  }
+  return `${fmtNum(s.reps)} reps${s.kg ? ` × ${fmtNum(s.kg)} kg` : ' (corporal)'}`;
+}
+
+// Sugestões de nomes: lista comum + exercícios já usados no histórico
+function nomesSugeridos() {
+  const nomes = new Set(SUGESTOES.map(s => s.nome));
+  for (const t of estado.treinos) for (const ex of t.exercicios) nomes.add(ex.nome);
+  return [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+// Descobre a categoria de um nome (histórico primeiro, depois a lista comum)
+function categoriaSugerida(nome) {
+  const alvo = nome.trim().toLowerCase();
+  if (!alvo) return null;
+  for (let t = estado.treinos.length - 1; t >= 0; t--) {
+    const ex = estado.treinos[t].exercicios.find(e => e.nome.toLowerCase() === alvo);
+    if (ex) return ex.categoria;
+  }
+  const s = SUGESTOES.find(x => x.nome.toLowerCase() === alvo);
+  return s ? s.categoria : null;
+}
+
+// Última série registrada desse exercício no histórico (para pré-preencher)
+function ultimaSerieHistorico(nome, categoria) {
+  const alvo = nome.trim().toLowerCase();
+  for (let t = estado.treinos.length - 1; t >= 0; t--) {
+    const ex = estado.treinos[t].exercicios.find(e => e.nome.toLowerCase() === alvo && e.categoria === categoria);
+    if (ex && ex.series.length) return { ...ex.series[ex.series.length - 1] };
+  }
+  return null;
+}
+
+// ---------- Aba HISTÓRICO ----------
+function renderHistorico() {
+  // Ordena do mais recente para o mais antigo
+  const lista = [...estado.treinos].sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || '')));
+  let html = `<div class="janela">
+    <div class="janela-titulo">[ HISTÓRICO ]</div>
+    <p class="suave">${lista.length} treino(s) registrado(s).</p>`;
+  if (!lista.length) {
+    html += '<p class="vazio">Nenhum treino salvo ainda.</p>';
+  }
+  html += lista.map(t => {
+    const atr = Object.entries(t.atributos || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ');
+    return `<div class="registro">
+      <div class="item-topo"><strong>${esc(formatarData(t.data))}</strong><span class="suave">${esc(t.hora || '')}</span></div>
+      <p><span class="voz">+${t.xp} XP</span> ${atr ? `<span class="suave">${atr}</span>` : ''}</p>
+      <ul>${t.exercicios.map(ex => `<li><b>${esc(ex.nome)}</b>: ${ex.series.map(s => descreverSerie(s, ex.categoria === 'cardio')).join(', ')}</li>`).join('')}</ul>
+      <button class="btn-mini perigo" data-acao="hist-excluir" data-id="${esc(t.id)}">excluir</button>
+    </div>`;
+  }).join('');
+  html += '</div>';
+  document.getElementById('aba-historico').innerHTML = html;
+}
+
+// ---------- Aba CONFIG ----------
+function renderConfig() {
+  // Se não há edição em andamento, edita uma cópia da missão atual
+  const itens = bufferMissao || estado.missao.map(i => ({ ...i }));
+  document.getElementById('aba-config').innerHTML = `
+    <div class="janela">
+      <div class="janela-titulo">[ JOGADOR ]</div>
+      <label class="rotulo" for="cfg-nome">Nome</label>
+      <input id="cfg-nome" maxlength="30" value="${esc(estado.jogador.nome)}">
+      <button class="btn primario" data-acao="cfg-salvar-nome">Salvar nome</button>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ MISSÃO DIÁRIA ]</div>
+      <p class="suave">Nome · meta · unidade (ex.: reps, km, min, seg)</p>
+      <div id="editor-missao">
+        ${itens.map((it, i) => `
+          <div class="linha-edicao" data-linha="${i}" data-id="${esc(it.id)}">
+            <input data-campo-missao="nome" value="${esc(it.nome)}" placeholder="Nome">
+            <input data-campo-missao="meta" inputmode="decimal" value="${fmtNum(it.meta)}">
+            <input data-campo-missao="unidade" value="${esc(it.unidade)}" list="lista-unidades">
+            <button class="btn-mini perigo" data-acao="cfg-mis-remover" data-i="${i}" aria-label="Remover item">x</button>
+          </div>`).join('')}
+      </div>
+      <datalist id="lista-unidades"><option value="reps"></option><option value="km"></option><option value="min"></option><option value="seg"></option></datalist>
+      <button class="btn" data-acao="cfg-mis-add">+ Adicionar item</button>
+      <div class="linha-botoes">
+        <button class="btn secundario" data-acao="cfg-mis-padrao">Restaurar padrão</button>
+        <button class="btn primario" data-acao="cfg-mis-salvar">Salvar missão</button>
+      </div>
+      ${bufferMissao ? '<p class="voz ouro">[ALTERAÇÕES NÃO SALVAS]</p>' : ''}
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ DIAS DE DESCANSO ]</div>
+      <p class="suave">Nesses dias a missão é opcional e a sequência não quebra.</p>
+      <div class="dias-semana">
+        ${DIAS_SEMANA.map((nome, i) => `<button class="dia-btn ${estado.descanso.includes(i) ? 'ativo' : ''}" data-acao="cfg-descanso" data-dia="${i}">${nome}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ EFEITOS VISUAIS ]</div>
+      <p class="suave">Completo: fundo vivo e janelas holográficas em 3D. Leve: só transições simples. Desligado: sem animações.</p>
+      <div class="opcoes-efeitos">
+        ${[['completo', 'Completo'], ['leve', 'Leve'], ['desligado', 'Desligado']].map(([valor, nome]) =>
+          `<button class="dia-btn ${estado.efeitos === valor ? 'ativo' : ''}" data-acao="cfg-efeitos" data-modo="${valor}">${nome}</button>`).join('')}
+      </div>
+      ${fx('temGiroscopio') ? `
+        <button class="btn" data-acao="cfg-giroscopio" ${estado.efeitos === 'completo' ? '' : 'disabled'}>Giroscópio: ${estado.giroscopio ? (fx('giroscopioRecebendo') || !fx('giroscopioPrecisaPermissao') ? 'LIGADO' : 'LIGADO (toque para reativar)') : 'DESLIGADO'}</button>
+        <p class="suave">Inclina as janelas ao mover o celular (só no modo Completo). No iPhone, o sistema pede permissão ao ligar.</p>` : ''}
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ BACKUP ]</div>
+      <p class="suave">Os dados ficam só neste aparelho/navegador. Exporte de vez em quando.</p>
+      <button class="btn" data-acao="cfg-exportar">Exportar dados (JSON)</button>
+      <button class="btn" data-acao="cfg-importar">Importar backup (JSON)</button>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ REGRAS DO SISTEMA ]</div>
+      <p class="suave">XP para o próximo nível = 100 × nível^1,5.</p>
+      <p class="suave">Missão diária completa = +${BONUS_MISSAO} XP. Penalidade cumprida = +${XP_PENALIDADE} XP.</p>
+      <p class="suave">Treino: cada série de força vale reps × (1 + kg/20) pontos; cardio vale km × 30 + minutos. XP = pontos ÷ ${DIVISOR_XP}, com teto de ${TETO_XP_TREINO_DIA} XP de treino por dia.</p>
+      <p class="suave">Atributos: cada exercício dá +1 a cada 100 pontos (mínimo 1) ao seu atributo; +1 RES a cada 300 pontos do treino.</p>
+      <p class="suave">Rank: E (1–9), D (10–19), C (20–34), B (35–49), A (50–69), S (70+).</p>
+    </div>
+
+    <div class="janela alerta">
+      <div class="janela-titulo">[ ZONA DE PERIGO ]</div>
+      <button class="btn perigo" data-acao="cfg-apagar">Apagar tudo</button>
+    </div>`;
+}
+
+// Lê as linhas do editor de missão (para não perder o que foi digitado)
+function lerEditorMissao() {
+  return [...document.querySelectorAll('#editor-missao .linha-edicao')].map(linha => ({
+    id: linha.dataset.id || novoId(),
+    nome: linha.querySelector('[data-campo-missao="nome"]').value.trim(),
+    meta: lerNumero(linha.querySelector('[data-campo-missao="meta"]').value),
+    unidade: linha.querySelector('[data-campo-missao="unidade"]').value.trim() || 'reps'
+  }));
+}
+
+
+/* =====================================================================
+   SEÇÃO 9 — EVENTOS (ações dos botões e campos)
+   ===================================================================== */
+
+// Tabela de ações: o atributo data-acao do botão aponta para uma função daqui
+const ACOES = {
+  // Troca de aba
+  'aba': el => trocarAba(el.dataset.aba),
+
+  // Vai para Config e foca o campo de nome
+  'ir-config-nome': () => {
+    trocarAba('config');
+    const campo = document.getElementById('cfg-nome');
+    if (campo) { campo.focus(); campo.select(); }
+  },
+
+  // ----- Missão diária -----
+  'mis-mais': el => alterarItemMissao(el.dataset.chave, +1),
+  'mis-menos': el => alterarItemMissao(el.dataset.chave, -1),
+  'mis-concluir': el => {
+    const item = estado.missao.find(i => i.id === el.dataset.chave);
+    if (!item) return;
+    estado.dia.progresso[item.id] = item.meta;
+    vibrar(40);
+    verificarMissao();
+    salvar();
+    renderizar();
+  },
+
+  // Transforma hoje em dia de recuperação (com confirmação e limite semanal)
+  'recuperacao-hoje': async () => {
+    const hoje = estado.dia.data;
+    if (recuperacoesNaSemana(hoje) >= LIMITE_RECUPERACAO_SEMANA) return;
+    const ok = await confirmar('[DIA DE RECUPERAÇÃO]', `Marcar hoje como recuperação? A missão fica opcional e a sequência não quebra. (${recuperacoesNaSemana(hoje) + 1}/${LIMITE_RECUPERACAO_SEMANA} nesta semana)`, 'Confirmar');
+    if (!ok) return;
+    if (!estado.recuperacoes.includes(hoje)) estado.recuperacoes.push(hoje);
+    estado.dia.recuperacao = true;
+    salvar();
+    renderizar();
+    mostrarAviso({ titulo: '[RECUPERAÇÃO ATIVADA]', html: '<p class="voz ouro">Descanse, hidrate-se e durma bem.</p><p>Se a dor persistir, procure um profissional de saúde.</p>' });
+  },
+
+  // ----- Penalidade -----
+  'pen-mais': el => alterarItemPenalidade(Number(el.dataset.chave), +1),
+  'pen-menos': el => alterarItemPenalidade(Number(el.dataset.chave), -1),
+  'pen-concluir': el => {
+    const p = estado.penalidade;
+    if (!p) return;
+    const item = p.itens[Number(el.dataset.chave)];
+    if (!item) return;
+    item.feito = item.meta;
+    vibrar(40);
+    verificarPenalidade();
+    salvar();
+    renderizar();
+  },
+  // Converte retroativamente o dia que falhou em recuperação
+  'pen-recuperacao': async () => {
+    const p = estado.penalidade;
+    if (!p || p.diasPerdidos !== 1) return;
+    if (recuperacoesNaSemana(p.dataFalha) >= LIMITE_RECUPERACAO_SEMANA) return;
+    const ok = await confirmar('[RECUPERAÇÃO RETROATIVA]', `Marcar ${formatarData(p.dataFalha)} como dia de recuperação? A penalidade some e a sequência volta.`, 'Confirmar');
+    if (!ok || estado.penalidade !== p) return;
+    estado.recuperacoes.push(p.dataFalha);
+    // Soma a sequência anterior com o que já foi feito hoje (se a missão de hoje já foi concluída)
+    estado.streak = p.streakAnterior + estado.streak;
+    estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
+    estado.penalidade = null;
+    verificarTitulos();
+    salvar();
+    renderizar();
+    mostrarAviso({ titulo: '[PENALIDADE REMOVIDA]', html: `<p>Sequência restaurada: <b>${estado.streak}</b> dia(s).</p><p class="suave">Cuide-se. O sistema espera você recuperado.</p>` });
+  },
+
+  // ----- Treino -----
+  'ex-adicionar': () => {
+    const campoNome = document.getElementById('novo-ex-nome');
+    const nome = campoNome.value.trim();
+    const categoria = document.getElementById('novo-ex-cat').value;
+    if (!nome) { campoNome.focus(); return; }
+    if (!estado.rascunho) estado.rascunho = { iniciadoEm: dataLocal(), exercicios: [] };
+    estado.rascunho.exercicios.push({
+      nome: nome.slice(0, 50),
+      categoria,
+      series: [],
+      referencia: ultimaSerieHistorico(nome, categoria) // última série do histórico, se houver
+    });
+    salvar();
+    renderTreino();
+    // Rola até o exercício recém-adicionado
+    const novo = document.getElementById('ex-' + (estado.rascunho.exercicios.length - 1));
+    if (novo) novo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
+  'ex-remover': async el => {
+    const i = Number(el.dataset.i);
+    const ex = estado.rascunho && estado.rascunho.exercicios[i];
+    if (!ex) return;
+    if (ex.series.length && !(await confirmar('[REMOVER EXERCÍCIO]', `Remover "${ex.nome}" e suas ${ex.series.length} série(s)?`, 'Remover'))) return;
+    estado.rascunho.exercicios.splice(i, 1);
+    if (!estado.rascunho.exercicios.length) estado.rascunho = null;
+    salvar();
+    renderTreino();
+  },
+  'serie-adicionar': el => {
+    const i = Number(el.dataset.i);
+    const ex = estado.rascunho && estado.rascunho.exercicios[i];
+    if (!ex) return;
+    const card = document.getElementById('ex-' + i);
+    const ler = campo => { const c = card.querySelector(`[data-campo-serie="${campo}"]`); return c ? lerNumero(c.value) : 0; };
+    let serie;
+    if (ex.categoria === 'cardio') {
+      serie = { km: ler('km'), min: ler('min') };
+      if (!serie.km && !serie.min) return mostrarAviso({ titulo: '[DADOS INCOMPLETOS]', tipo: 'alerta', html: '<p>Informe a distância (km) ou o tempo (min).</p>' });
+    } else {
+      serie = { reps: Math.round(ler('reps')), kg: ler('kg') };
+      if (!serie.reps) return mostrarAviso({ titulo: '[DADOS INCOMPLETOS]', tipo: 'alerta', html: '<p>Informe as repetições.</p>' });
+    }
+    ex.series.push(serie);
+    vibrar(30);
+    salvar();
+    renderTreino();
+  },
+  'serie-repetir': el => {
+    const i = Number(el.dataset.i);
+    const ex = estado.rascunho && estado.rascunho.exercicios[i];
+    if (!ex) return;
+    const ultima = ex.series[ex.series.length - 1] || ex.referencia;
+    if (!ultima) return;
+    ex.series.push({ ...ultima }); // copia a última série com um toque
+    vibrar(30);
+    salvar();
+    renderTreino();
+  },
+  'serie-remover': el => {
+    const ex = estado.rascunho && estado.rascunho.exercicios[Number(el.dataset.i)];
+    if (!ex) return;
+    ex.series.splice(Number(el.dataset.j), 1);
+    salvar();
+    renderTreino();
+  },
+  'treino-salvar': () => salvarTreino(),
+  'treino-descartar': async () => {
+    if (!(await confirmar('[DESCARTAR TREINO]', 'Apagar o treino em andamento? Nada será registrado.', 'Descartar'))) return;
+    estado.rascunho = null;
+    salvar();
+    renderTreino();
+  },
+
+  // ----- Histórico -----
+  'hist-excluir': async el => {
+    const t = estado.treinos.find(x => x.id === el.dataset.id);
+    if (!t) return;
+    const ok = await confirmar('[EXCLUIR REGISTRO]', `Excluir o treino de ${formatarData(t.data)}? O XP (${t.xp}) e os atributos ganhos nele serão removidos.`, 'Excluir');
+    if (!ok) return;
+    estado.treinos = estado.treinos.filter(x => x.id !== t.id);
+    perderXp(t.xp);
+    // Desfaz os atributos ganhos (sem deixar negativo)
+    for (const [k, v] of Object.entries(t.atributos || {})) {
+      estado.jogador.atributos[k] = Math.max(0, (Number(estado.jogador.atributos[k]) || 0) - v);
+    }
+    // Devolve espaço no teto diário, se o registro for de um dia ainda guardado
+    if (estado.xpTreinoPorDia[t.data]) estado.xpTreinoPorDia[t.data] = Math.max(0, estado.xpTreinoPorDia[t.data] - t.xp);
+    estado.estatisticas.kmTotal = Math.max(0, estado.estatisticas.kmTotal - kmDoTreino(t));
+    salvar();
+    renderizar();
+  },
+
+  // ----- Configurações -----
+  'cfg-salvar-nome': () => {
+    const nome = document.getElementById('cfg-nome').value.trim().slice(0, 30);
+    if (!nome) return;
+    estado.jogador.nome = nome;
+    salvar();
+    renderizar();
+    mostrarAviso({ titulo: '[REGISTRO ATUALIZADO]', html: `<p>Jogador: <b>${esc(nome)}</b></p>` });
+  },
+  'cfg-mis-add': () => {
+    bufferMissao = lerEditorMissao();
+    bufferMissao.push({ id: novoId(), nome: '', meta: 10, unidade: 'reps' });
+    renderConfig();
+  },
+  'cfg-mis-remover': el => {
+    bufferMissao = lerEditorMissao();
+    bufferMissao.splice(Number(el.dataset.i), 1);
+    renderConfig();
+  },
+  'cfg-mis-padrao': () => {
+    bufferMissao = MISSAO_PADRAO.map(i => ({ ...i }));
+    renderConfig();
+  },
+  'cfg-mis-salvar': () => {
+    const itens = lerEditorMissao();
+    // Valida: todo item precisa de nome e meta maior que zero
+    const invalido = itens.find(i => !i.nome || i.meta <= 0);
+    if (invalido) {
+      mostrarAviso({ titulo: '[DADOS INVÁLIDOS]', tipo: 'alerta', html: '<p>Cada item precisa de nome e meta maior que zero.</p>' });
+      return;
+    }
+    estado.missao = itens.map(i => ({ ...i, nome: i.nome.slice(0, 40), unidade: i.unidade.slice(0, 10) }));
+    // Remove progresso de itens que não existem mais
+    const ids = new Set(estado.missao.map(i => i.id));
+    for (const id of Object.keys(estado.dia.progresso)) if (!ids.has(id)) delete estado.dia.progresso[id];
+    bufferMissao = null;
+    verificarMissao();
+    salvar();
+    renderizar();
+    mostrarAviso({ titulo: '[MISSÃO ATUALIZADA]', html: `<p>${estado.missao.length} item(ns) na missão diária.</p>` });
+  },
+  'cfg-descanso': el => {
+    // Guarda o que foi digitado no editor de missão antes de redesenhar
+    if (bufferMissao || document.getElementById('editor-missao')) bufferMissao = bufferMissao ? lerEditorMissao() : null;
+    const dia = Number(el.dataset.dia);
+    if (estado.descanso.includes(dia)) estado.descanso = estado.descanso.filter(d => d !== dia);
+    else estado.descanso.push(dia);
+    estado.descanso.sort();
+    salvar();
+    renderizar();
+  },
+  // Escolhe o modo de efeitos visuais (Completo / Leve / Desligado)
+  'cfg-efeitos': el => {
+    const modo = el.dataset.modo;
+    if (!MODOS_EFEITOS.includes(modo)) return;
+    // Guarda o que foi digitado no editor de missão antes de redesenhar
+    if (bufferMissao) bufferMissao = lerEditorMissao();
+    estado.efeitos = modo;
+    salvar();
+    aplicarEfeitos();
+    renderizar();
+  },
+  // Liga/desliga o giroscópio (no iPhone o pedido de permissão precisa vir deste toque)
+  'cfg-giroscopio': async () => {
+    if (bufferMissao) bufferMissao = lerEditorMissao();
+    // Já ligado: desliga (exceto no iPhone sem leituras, onde o toque serve para reativar a permissão)
+    if (estado.giroscopio && (fx('giroscopioRecebendo') || !fx('giroscopioPrecisaPermissao'))) {
+      estado.giroscopio = false;
+      fx('desligarGiroscopio');
+      salvar();
+      renderizar();
+      return;
+    }
+    // Pede permissão/liga (a chamada acontece ainda dentro do toque)
+    const ok = await (fx('pedirGiroscopio') || Promise.resolve(false));
+    if (ok) {
+      estado.giroscopio = true;
+      salvar();
+      renderizar();
+      // A primeira leitura chega um instante depois: atualiza o texto do botão
+      setTimeout(() => { if (abaAtiva === 'config') renderConfig(); }, 800);
+    } else {
+      estado.giroscopio = false;
+      salvar();
+      renderizar();
+      mostrarAviso({ titulo: '[GIROSCÓPIO INDISPONÍVEL]', tipo: 'alerta', html: '<p>Não foi possível usar o giroscópio (permissão negada ou sensor ausente). As janelas continuam reagindo ao toque.</p>' });
+    }
+  },
+  'cfg-exportar': () => exportarDados(),
+  'cfg-importar': () => {
+    const campo = document.getElementById('arquivo-importar');
+    campo.value = ''; // permite escolher o mesmo arquivo de novo
+    campo.click();
+  },
+  'cfg-apagar': async () => {
+    // Confirmação dupla
+    if (!(await confirmar('[APAGAR TUDO]', 'Isto apaga nível, XP, histórico e configurações deste aparelho. Continuar?', 'Continuar'))) return;
+    if (!(await confirmar('[CONFIRMAÇÃO FINAL]', 'Tem certeza ABSOLUTA? Não há como desfazer (a menos que você tenha um backup exportado).', 'Apagar tudo'))) return;
+    localStorage.removeItem(CHAVE_ARMAZENAMENTO);
+    estado = estadoPadrao();
+    bufferMissao = null;
+    salvar();
+    aplicarEfeitos();    // volta ao modo de efeitos padrão
+    trocarAba('status');
+    mostrarAviso({ titulo: '[SISTEMA REINICIADO]', html: '<p class="voz">Bem-vindo, novo jogador.</p>' });
+  }
+};
+
+// Altera o progresso de um item da missão diária (+1 ou −1 passo)
+function alterarItemMissao(id, direcao) {
+  const item = estado.missao.find(i => i.id === id);
+  if (!item) return;
+  const atual = estado.dia.progresso[id] || 0;
+  estado.dia.progresso[id] = ajustarProgresso(atual, direcao * passoDoItem(item), item.meta);
+  verificarMissao();
+  salvar();
+  renderizar();
+}
+
+// Altera o progresso de um item da penalidade
+function alterarItemPenalidade(indice, direcao) {
+  const p = estado.penalidade;
+  if (!p || !p.itens[indice]) return;
+  const item = p.itens[indice];
+  item.feito = ajustarProgresso(item.feito, direcao * passoDoItem(item), item.meta);
+  verificarPenalidade();
+  salvar();
+  renderizar();
+}
+
+// Soma dos km de cardio de um treino (para estatística/título)
+function kmDoTreino(t) {
+  return t.exercicios.filter(ex => ex.categoria === 'cardio')
+    .reduce((s, ex) => s + ex.series.reduce((a, se) => a + (Number(se.km) || 0), 0), 0);
+}
+
+// Salva o treino em andamento no histórico e aplica XP/atributos
+function salvarTreino() {
+  const r = estado.rascunho;
+  if (!r) return;
+  // Mantém só exercícios com pelo menos uma série
+  const exercicios = r.exercicios.filter(ex => ex.series.length)
+    .map(ex => ({ nome: ex.nome, categoria: ex.categoria, series: ex.series.map(s => ({ ...s })) }));
+  if (!exercicios.length) {
+    mostrarAviso({ titulo: '[TREINO VAZIO]', tipo: 'alerta', html: '<p>Adicione pelo menos uma série antes de salvar.</p>' });
+    return;
+  }
+  const hoje = dataLocal();
+  const treino = { id: novoId(), data: hoje, hora: horaLocal(), exercicios };
+  const calc = calcularTreino(treino, hoje);
+  treino.pontos = Math.round(calc.pontosTotal);
+  treino.xp = calc.xp;
+  treino.atributos = calc.atributos;
+  // Registra no histórico e aplica os ganhos
+  estado.treinos.push(treino);
+  estado.xpTreinoPorDia[hoje] = (estado.xpTreinoPorDia[hoje] || 0) + calc.xp;
+  for (const [k, v] of Object.entries(calc.atributos)) estado.jogador.atributos[k] = (Number(estado.jogador.atributos[k]) || 0) + v;
+  estado.estatisticas.treinosSalvos++;
+  estado.estatisticas.kmTotal += kmDoTreino(treino);
+  estado.rascunho = null;
+  // Aviso de recompensa primeiro, depois nível e títulos
+  const atr = Object.entries(calc.atributos).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ') || 'nenhum';
+  mostrarAviso({
+    titulo: '[TREINO REGISTRADO]',
+    tipo: 'sucesso',
+    html: `<p class="voz ok">+${calc.xp} XP</p>
+           <p>Atributos: ${atr}</p>
+           ${calc.limitado ? `<p class="voz ouro">[LIMITE DIÁRIO ATINGIDO]</p><p class="suave">O treino foi registrado, mas o XP de treino de hoje chegou a ${TETO_XP_TREINO_DIA}. Mais volume não rende mais XP — descansar também evolui.</p>` : ''}`
+  });
+  ganharXp(calc.xp);
+  verificarTitulos();
+  salvar();
+  renderizar();
+}
+
+// Delegação de cliques: um único ouvinte para todos os botões com data-acao
+document.addEventListener('click', evento => {
+  const alvo = evento.target.closest('[data-acao]');
+  if (!alvo || alvo.disabled) return;
+  const acao = ACOES[alvo.dataset.acao];
+  if (acao) acao(alvo, evento);
+});
+
+// Mudanças em campos (select de título, arquivo de importação)
+document.addEventListener('change', evento => {
+  const el = evento.target;
+  if (el.matches('[data-campo="titulo"]')) {
+    estado.jogador.titulo = el.value;
+    salvar();
+    renderTopo();
+  } else if (el.id === 'arquivo-importar' && el.files && el.files[0]) {
+    importarArquivo(el.files[0]);
+  }
+});
+
+// Ao digitar/escolher o nome do exercício, sugere a categoria automaticamente
+document.addEventListener('input', evento => {
+  const el = evento.target;
+  if (el.id === 'novo-ex-nome') {
+    const cat = categoriaSugerida(el.value);
+    if (cat) document.getElementById('novo-ex-cat').value = cat;
+  }
+});
+
+// Enter no campo de exercício adiciona o exercício
+document.addEventListener('keydown', evento => {
+  if (evento.key === 'Enter' && evento.target.id === 'novo-ex-nome') {
+    evento.preventDefault();
+    ACOES['ex-adicionar']();
+  }
+});
+
+
+/* =====================================================================
+   SEÇÃO 10 — INICIALIZAÇÃO
+   ===================================================================== */
+
+// Checa a virada de dia (app aberto passando da meia-noite ou voltando do fundo)
+function checarVirada() {
+  if (processarVirada()) {
+    salvar();
+    renderizar();
+    avisosDeAbertura();
+  }
+}
+
+// Ponto de partida do app
+function iniciar() {
+  processarVirada();   // aplica reset diário / penalidade
+  verificarTitulos();  // garante títulos coerentes com o estado
+  salvar();
+  // Liga os efeitos visuais no modo salvo (antes de desenhar a primeira aba)
+  fx('iniciar', { modo: estado.efeitos, giroscopio: estado.giroscopio });
+  trocarAba('status'); // mostra a aba inicial (já renderiza)
+  avisosDeAbertura();  // avisos de [PENALIDADE] e [MISSÃO DIÁRIA DISPONÍVEL]
+  // Verifica a virada a cada minuto e quando o app volta a ficar visível
+  setInterval(checarVirada, 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checarVirada(); });
+}
+
+iniciar();
+</script>
+
+<script>
+// Registro do service worker (permite funcionar offline e instalar o app)
+if ('serviceWorker' in navigator) {
+  // Espera a página carregar por completo para não atrasar a abertura do app
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((erro) => {
+      // Em file:// ou sem HTTPS o registro falha: apenas avisa no console, sem mostrar nada ao usuário
+      console.warn('Service worker não registrado:', erro);
+    });
+  });
+}
+</script>
+</body>
+</html>
