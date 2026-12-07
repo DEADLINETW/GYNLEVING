@@ -799,8 +799,13 @@
     const ehRecorde = tipo === 'recorde';
     // Cor do novo rank (vem da variável --cor-rank que o index.html coloca no aviso)
     const corRank = ehRank ? getComputedStyle(modal).getPropertyValue('--cor-rank').trim() : '';
+    // [CLASSE DESPERTADA] / [MUDANÇA DE CLASSE]: clarão e anéis na cor da classe (--cor-classe)
+    const ehClasse = tipo === 'classe' && !!modal.querySelector('.classe-anim');
+    const corClasse = ehClasse ? getComputedStyle(modal).getPropertyValue('--cor-classe').trim() : '';
+    // [CONQUISTA DESBLOQUEADA] e afins: clarão dourado e a medalha "carimbando" (só CSS)
+    const ehConquista = tipo === 'conquista';
     // Limpa classes de um aviso anterior
-    modal.classList.remove('fx-abrindo', 'fx-penalidade', 'fx-nivel', 'fx-rank');
+    modal.classList.remove('fx-abrindo', 'fx-penalidade', 'fx-nivel', 'fx-rank', 'fx-classe', 'fx-conquista');
     if (completo()) {
       // Reinicia as animações de abertura (força o navegador a "ver" a remoção)
       void modal.offsetWidth;
@@ -808,6 +813,8 @@
       if (ehPenalidade) modal.classList.add('fx-penalidade');
       if (ehNivel) modal.classList.add('fx-nivel');
       if (ehRank) modal.classList.add('fx-rank');
+      if (ehClasse) modal.classList.add('fx-classe');
+      if (ehConquista) modal.classList.add('fx-conquista');
       const t = modal.querySelector('.janela-titulo');
       if (t) digitarTitulo(t);
     }
@@ -834,6 +841,13 @@
       clarao(false, corRank || null);
       if (completo()) explosaoNivel(corRank || '#6fc3ff');
     }
+    // Classe: mesmo padrão do rank (no Leve só o clarão; anéis/faíscas só no Completo)
+    if (ehClasse) {
+      clarao(false, corClasse || null);
+      if (completo()) explosaoNivel(corClasse || '#6fc3ff');
+    }
+    // Conquista: só o clarão dourado (a explosão fica reservada a nível, rank e classe)
+    if (ehConquista) clarao(false);
   }
 
   // Chamado pelo index.html quando o aviso fecha

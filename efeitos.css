@@ -520,6 +520,9 @@ html[data-efeitos="completo"] #modal.fx-nivel .nivel-anim {
 #modal.tipo-rank    { --cor-moldura: var(--cor-rank, #9ad8ff); --cor-moldura-brilho: var(--cor-rank-brilho, rgba(47, 140, 255, .6)); }
 /* Aviso [NOVO RECORDE]: moldura dourada */
 #modal.tipo-recorde { --cor-moldura: #ffe6a6; --cor-moldura-brilho: rgba(255, 211, 106, .55); }
+/* Avisos de conquista (dourado) e de classe (cor da classe, vinda de .tema-classe-X) */
+#modal.tipo-conquista { --cor-moldura: #ffe6a6; --cor-moldura-brilho: rgba(255, 211, 106, .55); }
+#modal.tipo-classe    { --cor-moldura: var(--cor-classe, #9ad8ff); --cor-moldura-brilho: var(--cor-classe-brilho, rgba(47, 140, 255, .6)); }
 
 /* Os cantos: 8 retângulos finos (2 por canto) desenhados com gradientes, sem imagem */
 .fx-moldura {
@@ -813,6 +816,34 @@ html[data-efeitos="leve"] #modal.tipo-rank .rank-anim {
 
 
 /* ==========================================================
+   E15. CLASSE E CONQUISTAS (avisos)
+   Só transform/opacity (+ um blur curto na entrada do emblema, igual ao rank).
+   ========================================================== */
+/* Completo: o emblema da classe cai girando, "trava" e segue pulsando devagar */
+html[data-efeitos="completo"] #modal.fx-classe .classe-anim {
+  animation: rankEntrada .9s cubic-bezier(.2, 1.4, .4, 1) .15s backwards, pulsar 1.8s ease-in-out 1.05s infinite;
+}
+/* Completo: a medalha "carimba" (entra grande e assenta); na grade, uma de cada vez */
+html[data-efeitos="completo"] #modal.fx-conquista .med-svg {
+  animation: medalhaCarimbo .7s cubic-bezier(.2, 1.4, .4, 1) .2s backwards;
+}
+html[data-efeitos="completo"] #modal.fx-conquista .med-aviso-item:nth-child(2) .med-svg { animation-delay: .3s; }
+html[data-efeitos="completo"] #modal.fx-conquista .med-aviso-item:nth-child(3) .med-svg { animation-delay: .4s; }
+html[data-efeitos="completo"] #modal.fx-conquista .med-aviso-item:nth-child(4) .med-svg { animation-delay: .5s; }
+html[data-efeitos="completo"] #modal.fx-conquista .med-aviso-item:nth-child(n+5) .med-svg { animation-delay: .6s; }
+@keyframes medalhaCarimbo {
+  0%   { opacity: 0; transform: scale(2.2) rotate(-12deg); }
+  60%  { opacity: 1; transform: scale(.92) rotate(0); }
+  100% { opacity: 1; transform: scale(1); }
+}
+/* Leve: emblema e medalhas só aparecem com fade */
+html[data-efeitos="leve"] #modal.tipo-classe .classe-anim,
+html[data-efeitos="leve"] #modal.tipo-conquista .med-svg {
+  animation: surgirLeve .4s ease-out backwards;
+}
+
+
+/* ==========================================================
    E14. "REDUZIR MOVIMENTO" DO SISTEMA
    Para quem pediu menos movimento no celular, os laços infinitos
    decorativos ficam parados mesmo no modo Completo.
@@ -823,6 +854,10 @@ html[data-efeitos="leve"] #modal.tipo-rank .rank-anim {
   html[data-efeitos="completo"] .icone-chama.acesa,
   html[data-efeitos="completo"] .barra-preench::after {
     animation: none;
+  }
+  /* Emblema da classe: só a entrada, sem o pulso infinito */
+  html[data-efeitos="completo"] #modal.fx-classe .classe-anim {
+    animation: rankEntrada .9s cubic-bezier(.2, 1.4, .4, 1) .15s backwards;
   }
 }
 

@@ -651,13 +651,126 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
 .linha-titulo b { color: var(--ouro); font-size: 19px; }
 /* Espaço reservado das próximas etapas: discreto */
 .em-breve { opacity: .55; text-align: center; }
-/* Aviso [NOVO RECORDE]: dourado */
+/* Aviso [NOVO RECORDE] (e de conquista, mais abaixo): dourado */
 #modal.tipo-recorde { border-color: var(--ouro); box-shadow: 0 0 26px rgba(255,211,106,.6), inset 0 0 20px rgba(255,211,106,.15); }
 #modal.tipo-recorde .janela-titulo { color: var(--ouro); text-shadow: 0 0 8px rgba(255,211,106,.6); }
 .recorde-aviso { text-align: center; margin: 10px 0; }
 .recorde-aviso .rec-nome { font-size: 20px; font-weight: 700; }
 .recorde-aviso .rec-num { display: block; font-family: var(--fonte-sistema); font-size: 34px; font-weight: 900; line-height: 1.2; color: var(--ouro); text-shadow: 0 0 14px rgba(255,211,106,.7); }
 .recorde-aviso + .recorde-aviso { border-top: 1px solid rgba(255,211,106,.25); padding-top: 10px; }
+
+/* ==========================================================
+   17. CLASSE DO JOGADOR E MEDALHAS
+   Desempenho: medalhas são SVGs leves; o brilho das conquistadas é um
+   pseudo-elemento com gradiente (sem filter/drop-shadow na grade).
+   ========================================================== */
+/* Tema de cada classe: só define a cor (usada na janela de classe e no aviso) */
+.tema-classe-guerreiro { --cor-classe: #ff6b3d; --cor-classe-brilho: rgba(255,107,61,.5); }
+.tema-classe-assassino { --cor-classe: #a77bff; --cor-classe-brilho: rgba(167,123,255,.5); }
+.tema-classe-guardiao  { --cor-classe: #45d19a; --cor-classe-brilho: rgba(69,209,154,.45); }
+.tema-classe-andarilho { --cor-classe: #6fc3ff; --cor-classe-brilho: rgba(111,195,255,.5); }
+/* Janela [ CLASSE ] do Status: borda e moldura HUD na cor da classe (o "bônus" visual) */
+.janela.janela-classe[class*="tema-classe-"] {
+  border-color: var(--cor-classe);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 0 16px var(--cor-classe-brilho), inset 0 0 20px rgba(47,140,255,.1);
+  --cor-moldura: var(--cor-classe);
+  --cor-moldura-brilho: var(--cor-classe-brilho);
+}
+.janela.janela-classe[class*="tema-classe-"] .janela-titulo { color: var(--cor-classe); text-shadow: 0 0 8px var(--cor-classe-brilho); }
+.classe-topo { display: flex; align-items: center; gap: 12px; }
+.classe-topo small { display: block; color: var(--suave); font-size: 15px; line-height: 1.3; }
+.classe-emblema { flex: 0 0 auto; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--cor-classe, var(--suave)); border: 1px solid currentColor; background: radial-gradient(circle, var(--cor-classe-brilho, rgba(138,163,199,.12)), transparent 70%); }
+.classe-nome { display: block; font-family: var(--fonte-sistema); font-weight: 800; font-size: 20px; letter-spacing: .08em; color: var(--cor-classe, var(--texto)); text-shadow: 0 0 8px var(--cor-classe-brilho, transparent); }
+.sem-classe .classe-nome { color: var(--suave); }
+/* Barra empilhada do perfil FOR/AGI/VIT/RES e a legenda em % */
+.perfil-barra { display: flex; height: 12px; border: 1px solid #1d3a66; border-radius: 6px; overflow: hidden; background: #0b1630; margin: 6px 0; }
+.perfil-barra i { display: block; height: 100%; }
+.perfil-barra i + i { border-left: 1px solid #0b1630; }      /* separa os segmentos */
+.perfil-legenda { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 15px; color: var(--suave); text-align: center; }
+.perfil-legenda b { font-family: var(--fonte-sistema); font-size: 12px; }
+/* Frase da classe no aviso de missão concluída */
+.eco-classe { color: var(--cor-classe); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+/* Aviso de classe: borda, brilho e título na cor da classe */
+#modal.tipo-classe { border-color: var(--cor-classe); box-shadow: 0 0 26px var(--cor-classe-brilho), inset 0 0 20px var(--cor-classe-brilho); }
+#modal.tipo-classe .janela-titulo { color: var(--cor-classe); text-shadow: 0 0 8px var(--cor-classe-brilho); }
+.classe-aviso { display: flex; justify-content: center; margin: 6px 0; }
+.classe-anim { color: var(--cor-classe); width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid currentColor; background: radial-gradient(circle, var(--cor-classe-brilho), transparent 70%); }
+.classe-aviso-nome { text-align: center; font-family: var(--fonte-sistema); font-weight: 900; font-size: 26px; letter-spacing: .1em; color: var(--cor-classe); text-shadow: 0 0 12px var(--cor-classe-brilho); }
+.classe-troca { text-align: center; font-family: var(--fonte-sistema); font-weight: 700; font-size: 15px; letter-spacing: .06em; }
+
+/* ----- Medalhas (SVG) ----- */
+.med-svg { display: block; width: 52px; height: 52px; overflow: visible; }
+.med-svg .med-forma { fill: #0d1730; stroke: var(--cor-tier); stroke-width: 2; }
+.med-svg .med-aro { fill: none; stroke: var(--cor-tier); stroke-width: 1.2; opacity: .4; }
+.med-svg .med-icone { fill: none; stroke: var(--cor-tier); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.med-svg .med-letra { fill: var(--cor-tier); stroke: none; font-family: var(--fonte-sistema); font-weight: 900; font-size: 14px; text-anchor: middle; }
+/* Bloqueada: silhueta escura com "?" */
+.med-svg.bloqueada .med-forma { fill: #070c18; stroke: #24324d; }
+.med-svg.bloqueada .med-aro { stroke: #24324d; }
+.med-svg .med-q { fill: #3d5277; stroke: none; font-family: var(--fonte-sistema); font-weight: 900; font-size: 14px; text-anchor: middle; }
+/* Grade da coleção (4 colunas no celular) */
+.med-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-top: 10px; }
+.med-celula {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 2px 6px;
+  min-height: 104px;
+  background: transparent;
+  border: 1px solid #16294a;
+  border-radius: 6px;
+  color: var(--suave);
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.med-celula > * { position: relative; }              /* conteúdo acima do brilho */
+/* Brilho da medalha conquistada: gradiente estático num pseudo-elemento (sem filtros) */
+.med-celula.ganha { border-color: rgba(255,255,255,.08); color: var(--texto); }
+.med-celula.ganha::before {
+  content: '';
+  position: absolute; left: 50%; top: 4px;
+  width: 64px; height: 64px; margin-left: -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--cor-tier) 0%, transparent 68%);
+  opacity: .28;
+  pointer-events: none;
+}
+.med-celula:active { transform: scale(.96); }
+.med-nome { font-size: 12px; overflow-wrap: anywhere; hyphens: auto; font-weight: 700; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.med-celula.bloqueada .med-nome { color: #5f7597; }
+/* Pontinhos dos tiers (bronze/prata/ouro ou ranks) */
+.med-pips { display: flex; gap: 3px; }
+.med-pips i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--cor-tier); opacity: .45; }
+.med-pips i.on { background: var(--cor-tier); opacity: 1; }
+/* Barrinha de progresso do próximo tier */
+.med-prog { display: block; width: 80%; height: 4px; border-radius: 2px; background: #0b1630; overflow: hidden; }
+.med-prog i { display: block; height: 100%; background: linear-gradient(90deg, #1b6cff, #6fc3ff); }
+.med-prog.larga { width: 100%; height: 6px; margin-top: 4px; }
+/* Últimas medalhas no Status */
+.med-ultimas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.med-ultimas .vazio { grid-column: 1 / -1; padding: 6px 0; }
+.med-mini { display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: 1px solid #16294a; border-radius: 6px; padding: 8px 2px; color: var(--texto); font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.med-mini small { font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; }
+/* Aviso de conquista: dourado; medalha grande ou grade pequena */
+#modal.tipo-conquista { border-color: var(--ouro); box-shadow: 0 0 26px rgba(255,211,106,.6), inset 0 0 20px rgba(255,211,106,.15); }
+#modal.tipo-conquista .janela-titulo { color: var(--ouro); text-shadow: 0 0 8px rgba(255,211,106,.6); }
+.med-aviso { display: flex; justify-content: center; margin: 8px 0; }
+.med-aviso-unica .med-svg { width: 104px; height: 104px; }
+.med-aviso-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.med-aviso-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.med-aviso-item .med-svg { width: 46px; height: 46px; }
+.med-aviso-item small { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.15; color: var(--suave); }
+.med-aviso-nome { text-align: center; font-family: var(--fonte-sistema); font-weight: 800; font-size: 18px; letter-spacing: .06em; color: var(--ouro); text-shadow: 0 0 10px rgba(255,211,106,.5); }
+/* Detalhe da medalha */
+.med-detalhe-svg { display: flex; justify-content: center; margin: 4px 0 6px; }
+.med-detalhe-svg .med-svg { width: 96px; height: 96px; }
+.med-tier { border: 1px solid #1d3a66; border-left: 3px solid var(--cor-tier); border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
+.med-tier:not(.on) { border-left-color: #2a3b5a; }
+.med-tier .item-topo b { color: var(--cor-tier); font-family: var(--fonte-sistema); font-size: 13px; letter-spacing: .06em; }
+.med-tier .item-topo span { font-size: 14px; text-align: right; }
+.med-tier .voz { margin: 2px 0; font-size: 12px; }
+/* Itens/loja: futuros (discreto) */
+.em-breve-itens { text-align: center; color: var(--suave); opacity: .5; font-family: var(--fonte-sistema); font-size: 11px; letter-spacing: .1em; margin: 6px 0 14px; }
 </style>
 <!-- Efeitos visuais (holograma, fundo vivo, animações). Se faltar, o app funciona igual. -->
 <link rel="stylesheet" href="efeitos.css">
@@ -709,7 +822,8 @@ const CHAVE_ARMAZENAMENTO = 'sistemaTreino.dados';
 // Versão atual do formato dos dados (usada para migrações futuras)
 // v1 = missão genérica; v2 = plano semanal de treino (missão diária = treino do dia)
 // v3 = diário de cada dia (calendário da Evolução) e XP ganho por dia (gráfico de XP)
-const VERSAO_DADOS = 3;
+// v4 = classe do jogador (perfil de atributos) e conquistas/medalhas (com sincronização retroativa)
+const VERSAO_DADOS = 4;
 // Teto de XP que os treinos podem render por dia (evita incentivar exagero)
 const TETO_XP_TREINO_DIA = 150;
 // XP de bônus por concluir toda a missão diária
@@ -987,20 +1101,188 @@ const RANKS = [
   { rank: 'S', min: 70 }
 ];
 
-// Títulos desbloqueáveis: cada um tem um teste que recebe o estado.
-// "progresso" (opcional) devolve [valor atual, meta] para a barrinha do objetivo no Inventário.
+// Títulos desbloqueáveis. Desde a v4 cada título é CONCEDIDO por uma medalha (veja CONQUISTAS:
+// o campo "titulo" do tier). Os 10 títulos antigos continuam com o mesmo id (quem já tem, mantém).
 const TITULOS = [
-  { id: 'iniciante', nome: 'Iniciante', desc: 'Ativou o sistema.', teste: () => true },
-  { id: 'desperto', nome: 'Desperto', desc: 'Concluiu a primeira missão diária.', teste: e => e.estatisticas.missoesConcluidas >= 1, progresso: e => [e.estatisticas.missoesConcluidas, 1] },
-  { id: 'disciplinado', nome: 'Disciplinado', desc: 'Alcançou 7 dias de sequência.', teste: e => e.melhorStreak >= 7, progresso: e => [e.melhorStreak, 7] },
-  { id: 'inabalavel', nome: 'Inabalável', desc: 'Alcançou 30 dias de sequência.', teste: e => e.melhorStreak >= 30, progresso: e => [e.melhorStreak, 30] },
-  { id: 'frequentador', nome: 'Frequentador do Ferro', desc: 'Registrou 10 treinos.', teste: e => e.estatisticas.treinosSalvos >= 10, progresso: e => [e.estatisticas.treinosSalvos, 10] },
-  { id: 'veterano', nome: 'Veterano', desc: 'Registrou 50 treinos.', teste: e => e.estatisticas.treinosSalvos >= 50, progresso: e => [e.estatisticas.treinosSalvos, 50] },
-  { id: 'ascendente', nome: 'Ascendente', desc: 'Chegou ao nível 10.', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 10, progresso: e => [nivelDoXp(e.jogador.xpTotal).nivel, 10] },
-  { id: 'elite', nome: 'Elite', desc: 'Chegou ao nível 35 (rank B).', teste: e => nivelDoXp(e.jogador.xpTotal).nivel >= 35, progresso: e => [nivelDoXp(e.jogador.xpTotal).nivel, 35] },
-  { id: 'andarilho', nome: 'Andarilho', desc: 'Acumulou 42 km de cardio registrados.', teste: e => e.estatisticas.kmTotal >= 42, progresso: e => [Math.floor(e.estatisticas.kmTotal), 42] },
-  { id: 'redimido', nome: 'Redimido', desc: 'Cumpriu uma missão de penalidade.', teste: e => e.estatisticas.penalidadesCumpridas >= 1, progresso: e => [e.estatisticas.penalidadesCumpridas, 1] }
+  { id: 'iniciante', nome: 'Iniciante', desc: 'Ativou o sistema.' },
+  { id: 'desperto', nome: 'Desperto', desc: 'Concluiu a primeira missão diária.' },
+  { id: 'disciplinado', nome: 'Disciplinado', desc: 'Alcançou 7 dias de sequência.' },
+  { id: 'inabalavel', nome: 'Inabalável', desc: 'Alcançou 30 dias de sequência.' },
+  { id: 'frequentador', nome: 'Frequentador do Ferro', desc: 'Registrou 10 treinos.' },
+  { id: 'veterano', nome: 'Veterano', desc: 'Registrou 50 treinos.' },
+  { id: 'ascendente', nome: 'Ascendente', desc: 'Chegou ao nível 10.' },
+  { id: 'elite', nome: 'Elite', desc: 'Chegou ao nível 35 (rank B).' },
+  { id: 'andarilho', nome: 'Andarilho', desc: 'Acumulou 42 km de cardio registrados.' },
+  { id: 'redimido', nome: 'Redimido', desc: 'Cumpriu uma missão de penalidade.' },
+  // Títulos novos (v4), ligados às medalhas de ouro / rank S
+  { id: 'imparavel', nome: 'Imparável', desc: 'Alcançou 100 dias de sequência.' },
+  { id: 'lenda_ferro', nome: 'Lenda do Ferro', desc: 'Registrou 200 treinos.' },
+  { id: 'apice', nome: 'Ápice', desc: 'Chegou ao rank S (nível 70).' }
 ];
+
+// ---------- CLASSE DO JOGADOR (desbloqueada pelo perfil de atributos, não escolhida) ----------
+// Treinos registrados no histórico para a classe "despertar"
+const CLASSE_TREINOS_MIN = 10;
+// Janela do perfil: soma os pontos de atributo GANHOS nos registros dos últimos N dias
+const CLASSE_JANELA_DIAS = 30;
+// Se a janela tiver menos pontos que isto, usa o histórico inteiro (evita classe por "ruído")
+const CLASSE_PONTOS_MIN = 20;
+// Histerese 1: a nova classe precisa se manter por N dias seguidos antes de trocar
+const CLASSE_DIAS_TROCA = 7;
+// Histerese 2: a classe ATUAL ganha uma folga de 5 pontos percentuais nos limites (para sair dela)
+const CLASSE_FOLGA = 5;
+// Limites (em % dos pontos ganhos) para uma classe dominante
+const CLASSE_LIMITE_DOMINANTE = 40;   // FOR (Guerreiro) ou AGI (Assassino) com pelo menos 40%...
+const CLASSE_MARGEM = 10;             // ...e 10 pontos percentuais à frente do 2º atributo
+const CLASSE_LIMITE_GUARDIAO = 65;    // VIT + RES somando pelo menos 65%
+
+// Cor de cada atributo (barra do perfil no Status e na janela de classe)
+const CORES_ATRIBUTO = { FOR: '#ff6b3d', AGI: '#a77bff', VIT: '#45d19a', RES: '#e0b84a' };
+
+// As 4 classes: nome, cor, regra (texto), frase curta, "eco" (frase da classe ao concluir a
+// missão — o bônus é SÓ narrativo/visual, nenhuma classe dá XP extra) e o emblema SVG (24×24).
+const CLASSES = {
+  guerreiro: {
+    nome: 'Guerreiro', cor: '#ff6b3d', brilho: 'rgba(255,107,61,.55)', regra: 'FOR dominante',
+    frase: 'Cada repetição forja o aço.', eco: 'O ferro reconhece o Guerreiro.',
+    emblema: '<path d="M12 2.5l2 3v9.5h-4V5.5z"/><path d="M6.5 15h11"/><path d="M12 15v4.2"/><circle cx="12" cy="20.6" r="1.4"/>'
+  },
+  assassino: {
+    nome: 'Assassino', cor: '#a77bff', brilho: 'rgba(167,123,255,.55)', regra: 'AGI dominante (cardio/HIIT)',
+    frase: 'Rápido, leve e sem desperdício.', eco: 'Passos silenciosos, fôlego afiado.',
+    emblema: '<path d="M14.5 3.2a8.8 8.8 0 1 0 6.3 13.2 7 7 0 0 1-6.3-13.2z"/><path d="M5.5 18.5l6-6"/><path d="M9.2 11.3l3.5 3.5"/>'
+  },
+  guardiao: {
+    nome: 'Guardião', cor: '#45d19a', brilho: 'rgba(69,209,154,.5)', regra: 'VIT + RES dominantes (pernas/core/volume)',
+    frase: 'Base firme, núcleo inabalável.', eco: 'A muralha ficou um pouco mais alta.',
+    emblema: '<path d="M12 2.5l7.5 3v6c0 5-3.3 8.5-7.5 10-4.2-1.5-7.5-5-7.5-10v-6z"/><path d="M12 7v10"/><path d="M8 11.5h8"/>'
+  },
+  andarilho: {
+    nome: 'Andarilho', cor: '#6fc3ff', brilho: 'rgba(111,195,255,.55)', regra: 'perfil equilibrado',
+    frase: 'Equilíbrio em todos os caminhos.', eco: 'Mais um trecho da estrada percorrido.',
+    emblema: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4"/>'
+  }
+};
+// Emblema de "sem classe" (hexágono com interrogação)
+const EMBLEMA_SEM_CLASSE = '<path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.2 2.1c-.7.3-1 .8-1 1.5v.5"/><circle cx="12" cy="16.4" r=".7"/>';
+
+// ---------- CONQUISTAS / MEDALHAS ----------
+// Níveis (tiers) de medalha e suas cores. "unico" = medalha sem níveis. D..S = medalha de rank.
+const TIERS = {
+  bronze: { nome: 'Bronze', cor: '#de9a62' },
+  prata:  { nome: 'Prata',  cor: '#d3deee' },
+  ouro:   { nome: 'Ouro',   cor: '#ffd36a' },
+  unico:  { nome: 'Medalha', cor: '#7fe3ff' },
+  D: { nome: 'Rank D', cor: '#35e08a' },
+  C: { nome: 'Rank C', cor: '#4aa8ff' },
+  B: { nome: 'Rank B', cor: '#b880ff' },
+  A: { nome: 'Rank A', cor: '#ffc53d' },
+  S: { nome: 'Rank S', cor: '#ff4f5e' }
+};
+
+// Um bloco de HIIT "completo" para as medalhas = série de HIIT com pelo menos 20 minutos
+const HIIT_BLOCO_MIN = 20;
+
+// Formas das medalhas (caminhos SVG num quadro 48×48). A estrela é calculada (8 pontas).
+function caminhoEstrela(pontas, rExt, rInt) {
+  let d = '';
+  for (let i = 0; i < pontas * 2; i++) {
+    const r = i % 2 ? rInt : rExt;                    // alterna ponta (externa) e vale (interno)
+    const a = (Math.PI * i) / pontas - Math.PI / 2;   // começa apontando para cima
+    d += (i ? 'L' : 'M') + (24 + r * Math.cos(a)).toFixed(1) + ' ' + (24 + r * Math.sin(a)).toFixed(1);
+  }
+  return d + 'Z';
+}
+const FORMAS_MEDALHA = {
+  hex:     'M24 2.5L42.6 13.2V34.8L24 45.5L5.4 34.8V13.2Z',
+  escudo:  'M24 2.5L41.5 8.5V22C41.5 33.5 33.5 41.5 24 45.5C14.5 41.5 6.5 33.5 6.5 22V8.5Z',
+  circulo: 'M24 3A21 21 0 1 1 23.99 3Z',
+  estrela: caminhoEstrela(8, 22.5, 18)
+};
+
+// Ícones das medalhas (traço simples num quadro 24×24, centralizado na medalha)
+const ICONES_MEDALHA = {
+  estrela:    '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  olho:       '<path d="M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>',
+  chama:      '<path d="M12 21.5c-4 0-6.8-2.7-6.8-6.4 0-3.5 2.5-5.6 3.7-8.8.4 2.1 1.5 3.4 2.8 3.9.2-3.2 1.4-6 3.8-7.7-.4 3.4 3.5 5.9 3.5 10.9 0 4.9-2.9 8.1-7 8.1z"/>',
+  haltere:    '<path d="M3 12h18"/><path d="M6.5 7.5v9M17.5 7.5v9"/><path d="M3.8 9.8v4.4M20.2 9.8v4.4"/>',
+  raio:       '<path d="M13 2.5L5.5 13.2h5.8l-1 8.3 8-10.8h-5.9z"/>',
+  cronometro: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.2l2.8 1.8"/><path d="M10 2.8h4M12 2.8v3.2"/>',
+  circuito:   '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4v4h-4"/><path d="M10.5 9.5h3l-.4 2.3a2 2 0 1 1-2.6 2.4"/>',
+  calendario: '<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8.8 15l2.2 2.2 4.4-4.4"/>',
+  mes:        '<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M12 11.8l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>',
+  subida:     '<path d="M12 20.5V8"/><path d="M7 12.5l5-5 5 5"/><path d="M5 3.5h14"/>',
+  trofeu:     '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.2a3 3 0 0 0 3.2 4M16 6h2.8a3 3 0 0 1-3.2 4"/><path d="M12 13v4M8.5 20.5h7M10 17h4"/>',
+  flexao:     '<path d="M5.5 15.5l6.5-6.5 6.5 6.5"/><path d="M5.5 20.5l6.5-6.5 6.5 6.5"/><path d="M12 3v2.5"/>',
+  relogio:    '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  folha:      '<path d="M5 19c0-8 6-14 14.5-14.5C19 13 13 19 5 19z"/><path d="M5 19l8.5-8.5"/>',
+  pegadas:    '<path d="M8 3.5c1.9 0 2.9 2 2.9 4.8S9.9 12.5 8 12.5 5.1 11.1 5.1 8.3 6.1 3.5 8 3.5z"/><path d="M7 15.2h2v3H7zM16 8.5c1.9 0 2.9 2 2.9 4.8s-1 4.2-2.9 4.2-2.9-1.4-2.9-4.2 1-4.8 2.9-4.8z"/><path d="M15 20.2h2"/>',
+  pulso:      '<path d="M2.5 12.5h4.2l2-4.5 3.2 9 2.2-4.5h7.4"/>',
+  bandeira:   '<path d="M5.5 21.5V3.5"/><path d="M5.5 4h11.5l-2.4 3.8 2.4 3.8H5.5"/>',
+  classe:     '<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.5l1.5 3 3.2.5-2.3 2.2.5 3.2-2.9-1.5-2.9 1.5.5-3.2-2.3-2.2 3.2-.5z"/>',
+  seta:       '<path d="M12 20V5"/><path d="M6 11l6-6 6 6"/><path d="M4.5 20.5h15"/>'
+};
+
+// Lista de conquistas. Cada uma = uma medalha (com tiers bronze/prata/ouro quando faz sentido).
+//  valor(ctx): número atual calculado dos dados (ctx vem de contextoConquistas())
+//  tiers: [{ t: tier, meta, titulo? }] em ordem crescente; "titulo" = título concedido junto
+//  unidade: texto do progresso · retro: false = não dá para comprovar pelo histórico antigo
+//  icone: chave de ICONES_MEDALHA ou { letra } (letra desenhada no centro)
+const CONQUISTAS = [
+  { id: 'ativado', nome: 'Sistema ativado', desc: 'Ativou o SISTEMA DE TREINO.', forma: 'circulo', icone: 'estrela',
+    valor: () => 1, tiers: [{ t: 'unico', meta: 1, titulo: 'iniciante' }] },
+  { id: 'desperto', nome: 'Primeira missão', desc: 'Concluiu a primeira missão diária.', forma: 'circulo', icone: 'olho',
+    unidade: 'missão', valor: c => c.missoes, tiers: [{ t: 'unico', meta: 1, titulo: 'desperto' }] },
+  { id: 'forca_a', nome: 'Força A', desc: 'Concluiu a missão de Força A (segunda) pela primeira vez.', forma: 'escudo', icone: { letra: 'A' },
+    valor: c => c.forcaA, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'forca_b', nome: 'Força B', desc: 'Concluiu a missão de Força B (quinta) pela primeira vez.', forma: 'escudo', icone: { letra: 'B' },
+    valor: c => c.forcaB, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'cronometro', nome: 'Até o último segundo', desc: 'Levou o cronômetro do HIIT 40/20 até o fim.', forma: 'circulo', icone: 'cronometro',
+    retro: false, valor: c => c.hiitCronometro, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'hiit', nome: 'Motor 40/20', desc: `Dias com um bloco de HIIT de ${HIIT_BLOCO_MIN} min registrado.`, forma: 'hex', icone: 'raio',
+    unidade: 'blocos', valor: c => c.hiit, tiers: [{ t: 'bronze', meta: 1 }, { t: 'prata', meta: 10 }, { t: 'ouro', meta: 30 }] },
+  { id: 'circuito5', nome: 'Volta extra', desc: 'Fez a 5ª volta bônus do circuito metabólico (todos os exercícios).', forma: 'circulo', icone: 'circuito',
+    valor: c => c.circuito5, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'recuperacao', nome: 'Recuperação ativa', desc: 'Concluiu 4 missões de recuperação ativa (caminhada + alongamento).', forma: 'circulo', icone: 'folha',
+    unidade: 'missões', valor: c => c.recuperacoesAtivas, tiers: [{ t: 'unico', meta: 4 }] },
+  { id: 'domingo', nome: 'Passeio de domingo', desc: 'Fez a atividade leve opcional de um dia de descanso (ex.: caminhada de domingo).', forma: 'circulo', icone: 'pegadas',
+    valor: c => c.domingo, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'sequencia', nome: 'Chama acesa', desc: 'Melhor sequência de dias sem quebrar a missão.', forma: 'estrela', icone: 'chama',
+    unidade: 'dias', valor: c => c.melhorStreak,
+    tiers: [{ t: 'bronze', meta: 7, titulo: 'disciplinado' }, { t: 'prata', meta: 30, titulo: 'inabalavel' }, { t: 'ouro', meta: 100, titulo: 'imparavel' }] },
+  { id: 'semana', nome: 'Semana perfeita', desc: 'Todos os dias obrigatórios do plano concluídos na mesma semana (seg a dom). Dia de recuperação não conta como concluído — a saúde vem antes, a medalha pode esperar.', forma: 'escudo', icone: 'calendario',
+    unidade: 'semanas', valor: c => c.semanas, tiers: [{ t: 'bronze', meta: 1 }, { t: 'prata', meta: 4 }, { t: 'ouro', meta: 12 }] },
+  { id: 'mes_limpo', nome: 'Mês limpo', desc: 'Um mês inteiro do calendário, já encerrado, com todos os dias registrados e nenhuma missão perdida.', forma: 'circulo', icone: 'mes',
+    valor: c => c.mesesLimpos, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'treinos', nome: 'Frequência de ferro', desc: 'Treinos registrados no histórico.', forma: 'hex', icone: 'haltere',
+    unidade: 'treinos', valor: c => c.treinos,
+    tiers: [{ t: 'bronze', meta: 10, titulo: 'frequentador' }, { t: 'prata', meta: 50, titulo: 'veterano' }, { t: 'ouro', meta: 200, titulo: 'lenda_ferro' }] },
+  { id: 'recordes', nome: 'Quebra-marcas', desc: 'Recordes pessoais batidos: cada [NOVO RECORDE] conta (no histórico antigo, no máximo 1 por exercício em cada treino).', forma: 'estrela', icone: 'trofeu',
+    unidade: 'recordes', valor: c => c.recordes, tiers: [{ t: 'bronze', meta: 1 }, { t: 'prata', meta: 10 }, { t: 'ouro', meta: 50 }] },
+  { id: 'flexoes', nome: 'Mil flexões', desc: 'Flexões somadas no histórico (todas as variações chamadas "Flexão").', forma: 'escudo', icone: 'flexao',
+    unidade: 'reps', valor: c => c.flexoes, tiers: [{ t: 'bronze', meta: 100 }, { t: 'prata', meta: 500 }, { t: 'ouro', meta: 1000 }] },
+  { id: 'prancha', nome: 'Núcleo de aço', desc: 'Maior tempo de prancha numa única série.', forma: 'escudo', icone: 'relogio',
+    unidade: 's', valor: c => c.pranchaMax, tiers: [{ t: 'bronze', meta: 60 }, { t: 'prata', meta: 90 }, { t: 'ouro', meta: 120 }] },
+  { id: 'redimido', nome: 'Redenção', desc: 'Cumpriu uma missão de penalidade.', forma: 'circulo', icone: 'subida',
+    valor: c => c.penalidades, tiers: [{ t: 'unico', meta: 1, titulo: 'redimido' }] },
+  { id: 'ouvir', nome: 'Ouvir o corpo', desc: 'Usou um dia de recuperação e voltou a cumprir a missão em até 2 dias. Descansar quando precisa também é disciplina.', forma: 'circulo', icone: 'pulso',
+    valor: c => c.ouvir, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'maratona', nome: 'Estrada longa', desc: 'Acumulou 42 km de cardio registrados (distância).', forma: 'circulo', icone: 'bandeira',
+    unidade: 'km', valor: c => Math.floor(c.km), tiers: [{ t: 'unico', meta: 42, titulo: 'andarilho' }] },
+  { id: 'classe', nome: 'Classe despertada', desc: 'Despertou uma classe pelo seu perfil de atributos.', forma: 'hex', icone: 'classe',
+    valor: c => c.classe, tiers: [{ t: 'unico', meta: 1 }] },
+  { id: 'nivel', nome: 'Ascensão', desc: 'Nível alcançado.', forma: 'hex', icone: 'seta',
+    unidade: 'nível', valor: c => c.nivel,
+    tiers: [{ t: 'bronze', meta: 10, titulo: 'ascendente' }, { t: 'prata', meta: 25 }, { t: 'ouro', meta: 50 }] },
+  { id: 'rank', nome: 'Rank', desc: 'Rank alcançado: D (nível 10), C (20), B (35), A (50), S (70).', forma: 'hex', icone: 'rank',
+    unidade: 'nível', valor: c => c.nivel,
+    tiers: [{ t: 'D', meta: 10 }, { t: 'C', meta: 20 }, { t: 'B', meta: 35, titulo: 'elite' }, { t: 'A', meta: 50 }, { t: 'S', meta: 70, titulo: 'apice' }] }
+];
+// Total de medalhas (cada tier conta como uma medalha na coleção)
+const TOTAL_MEDALHAS = CONQUISTAS.reduce((s, c) => s + c.tiers.length, 0);
+// Título -> chave da medalha que o concede (ex.: 'disciplinado' -> 'sequencia:bronze')
+const MEDALHA_DO_TITULO = {};
+for (const c of CONQUISTAS) for (const tier of c.tiers) if (tier.titulo) MEDALHA_DO_TITULO[tier.titulo] = `${c.id}:${tier.t}`;
 
 // Abas do app (barra de baixo) e nomes antigos que viraram as novas áreas
 const ABAS = ['status', 'missoes', 'evolucao', 'inventario', 'sistema'];
@@ -1167,14 +1449,28 @@ function estadoPadrao() {
     treinos: [],                 // histórico de treinos salvos
     xpTreinoPorDia: {},          // XP de treino já ganho por data (para o teto)
     rascunho: null,              // treino em andamento (não salvo ainda)
-    estatisticas: { missoesConcluidas: 0, treinosSalvos: 0, kmTotal: 0, penalidadesCumpridas: 0 },
+    // hiitCronometro (v4) = vezes que o cronômetro do HIIT chegou ao fim (medalha "Até o último segundo")
+    // recordesBatidos (v4) = recordes anunciados com [NOVO RECORDE] (medalha "Quebra-marcas")
+    estatisticas: { missoesConcluidas: 0, treinosSalvos: 0, kmTotal: 0, penalidadesCumpridas: 0, hiitCronometro: 0, recordesBatidos: 0 },
     avisoMissaoVisto: '',        // última data em que o aviso de missão foi mostrado
     efeitos: efeitosPadrao(),    // efeitos visuais: 'completo', 'leve' ou 'desligado'
     giroscopio: false,           // inclinar janelas com o giroscópio do celular?
     diario: {},                  // situação de cada dia passado (data -> 'missao' | 'descanso' | 'recuperacao' | 'falha')
     diarioDesde: hoje,           // a partir desta data o diário é completo (antes, o calendário reconstrói)
-    xpPorDia: {}                 // XP total ganho em cada data (gráfico de XP da Evolução)
+    xpPorDia: {},                // XP total ganho em cada data (gráfico de XP da Evolução)
+    classe: classePadrao(),      // classe do jogador (desperta pelo perfil de atributos)
+    // Medalhas conquistadas: "id:tier" -> { data, retro (veio da sincronização), t (ordem) }.
+    // O jogador novo já começa com a medalha "Sistema ativado" (que concede o título Iniciante).
+    conquistas: { 'ativado:unico': { data: hoje, retro: false, t: Date.now() } },
+    conquistasSync: false        // true = conceder em silêncio o que o histórico comprova (dados antigos)
   };
+}
+
+// Classe vazia (ainda não despertou)
+//  atual: id da classe · desde: data da última troca · despertadaEm: data em que despertou
+//  candidata/candidataDesde: classe que o perfil está apontando e desde quando (histerese)
+function classePadrao() {
+  return { atual: null, desde: null, despertadaEm: null, candidata: null, candidataDesde: null };
 }
 
 // Cria o registro de progresso de um dia novo
@@ -1199,6 +1495,7 @@ let evoXpModo = 'dias';      // gráfico de XP: 'dias' (últimas 4 semanas) ou '
 let evoExercicio = null;     // recorde (chave "nome|tipo") escolhido no gráfico de evolução
 let evoPeriodo = 'tudo';     // período do gráfico do exercício: '90' dias ou 'tudo'
 let evoAnimar = false;       // anima gráficos/calendário no próximo desenho (só ao abrir a aba ou trocar opção)
+let invFiltro = 'todas';     // Inventário: filtro da coleção de medalhas ('todas', 'ganhas' ou 'faltando')
 
 
 /* =====================================================================
@@ -1273,7 +1570,47 @@ function migrar(d) {
   // Data a partir da qual o diário é completo (dados antigos: o último dia salvo; a virada preenche dali em diante)
   resultado.diarioDesde = (typeof d.diarioDesde === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.diarioDesde))
     ? d.diarioDesde : (veioSemDiario ? resultado.dia.data : (resultado.criadoEm || base.diarioDesde));
+  // v3 -> v4: classe e conquistas. A classe é validada (dados antigos: sem classe; ela desperta
+  // sozinha pelo perfil). As medalhas que o histórico já comprova são concedidas em SILÊNCIO na
+  // primeira verificação (conquistasSync), com um único aviso-resumo — nunca dezenas de avisos.
+  resultado.classe = limparClasse(d.classe);
+  const temConquistas = d.conquistas && typeof d.conquistas === 'object' && !Array.isArray(d.conquistas);
+  resultado.conquistas = limparConquistas(temConquistas ? d.conquistas : {});
+  resultado.conquistasSync = d.versao < 4 || !temConquistas || d.conquistasSync === true;
+  // Contador novo (cronômetro do HIIT levado até o fim); dados antigos começam em 0
+  resultado.estatisticas.hiitCronometro = Math.max(0, Math.round(Number(resultado.estatisticas.hiitCronometro) || 0));
+  resultado.estatisticas.recordesBatidos = Math.max(0, Math.round(Number(resultado.estatisticas.recordesBatidos) || 0));
   return resultado;
+}
+
+// Valida a classe salva (id conhecido e datas AAAA-MM-DD); qualquer coisa estranha vira "sem classe"
+function limparClasse(bruto) {
+  const limpo = classePadrao();
+  if (!bruto || typeof bruto !== 'object') return limpo;
+  const data = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  if (CLASSES[bruto.atual]) {
+    limpo.atual = bruto.atual;
+    limpo.desde = data(bruto.desde);
+    limpo.despertadaEm = data(bruto.despertadaEm) || limpo.desde;
+  }
+  // Candidata só vale se for diferente da atual e tiver data
+  if (limpo.atual && CLASSES[bruto.candidata] && bruto.candidata !== limpo.atual && data(bruto.candidataDesde)) {
+    limpo.candidata = bruto.candidata;
+    limpo.candidataDesde = data(bruto.candidataDesde);
+  }
+  return limpo;
+}
+
+// Valida as medalhas salvas: chave "id:tier" e data AAAA-MM-DD (chaves desconhecidas são mantidas
+// se tiverem o formato certo, para não perder nada de um backup de versão mais nova)
+function limparConquistas(bruto) {
+  const limpo = {};
+  for (const [chave, v] of Object.entries(bruto || {})) {
+    if (!/^[a-z0-9_]+:[a-zA-Z]+$/.test(chave) || !v || typeof v !== 'object') continue;
+    if (typeof v.data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.data)) continue;
+    limpo[chave] = { data: v.data, retro: v.retro === true, t: Number(v.t) || 0 };
+  }
+  return limpo;
 }
 
 // Valida o diário (só datas AAAA-MM-DD com situações conhecidas)
@@ -1524,20 +1861,422 @@ function marcarDiario(data, situacao) {
   estado.diario[data] = situacao;
 }
 
-// Desbloqueia títulos cujos marcos foram atingidos
+
+/* =====================================================================
+   SEÇÃO 5B — CLASSE DO JOGADOR E CONQUISTAS (MEDALHAS E TÍTULOS)
+   ===================================================================== */
+
+// Controle para juntar várias verificações seguidas numa só (ver verificarTitulos)
+let conquistasAgendadas = false;
+
+// Verifica classe, medalhas e títulos. O nome antigo foi mantido porque é chamado em vários
+// pontos (missão, penalidade, treino salvo, importação...). A verificação roda numa
+// MICROTAREFA, isto é, logo depois que o código do clique termina: assim os avisos de
+// missão, nível, rank e [NOVO RECORDE] já estão na fila e as medalhas entram DEPOIS deles
+// (ordem: recompensa → nível → rank → recorde → classe → conquista).
 function verificarTitulos() {
-  for (const t of TITULOS) {
-    if (!estado.jogador.titulos.includes(t.id) && t.teste(estado)) {
-      estado.jogador.titulos.push(t.id);
-      mostrarAviso({
-        titulo: '[TÍTULO DESBLOQUEADO]',
-        tipo: 'nivel',
-        html: `<p class="voz ouro" style="text-align:center;font-size:20px">« ${esc(t.nome)} »</p>
-               <p style="text-align:center">${esc(t.desc)}</p>
-               <p class="suave" style="text-align:center">Equipe o título no Inventário.</p>`
-      });
+  if (conquistasAgendadas) return;
+  conquistasAgendadas = true;
+  Promise.resolve().then(() => {
+    conquistasAgendadas = false;
+    try { processarConquistas(); } catch (erro) { console.error('Falha ao verificar conquistas:', erro); }
+  });
+}
+
+// Faz a verificação de fato: classe (com histerese), medalhas novas e títulos concedidos
+function processarConquistas() {
+  const sincronizar = !!estado.conquistasSync;
+  const classeAntes = JSON.stringify(estado.classe);
+  atualizarClasse(); // a classe vem antes: a medalha "Classe despertada" depende dela
+  const r = concederConquistas(sincronizar);
+  if (sincronizar) {
+    // Dados antigos: um único aviso-resumo com tudo que o histórico já comprovava
+    estado.conquistasSync = false;
+    if (r.novas.length) avisoConquistas(r.novas, r.titulos, true);
+  } else if (r.novas.length) {
+    avisoConquistas(r.novas, r.titulos, false);
+  }
+  const mudou = sincronizar || r.novas.length > 0 || r.silenciosas > 0 || JSON.stringify(estado.classe) !== classeAntes;
+  if (mudou) {
+    salvar();
+    renderizar();
+  }
+}
+
+// ---------- Classe ----------
+
+// Dias entre duas datas AAAA-MM-DD (b - a)
+function diasEntre(a, b) {
+  return Math.round((paraData(b) - paraData(a)) / 86400000);
+}
+
+// Perfil de atributos: soma dos pontos GANHOS (não a base 10) nos registros dos últimos 30 dias.
+// Se a janela tiver poucos pontos (< 20), usa o histórico inteiro para não decidir por ruído.
+// Devolve { pts, pct (0–100), total, janela: 'recente' | 'tudo' }
+function perfilDeAtributos() {
+  const hoje = estado.dia.data;
+  const inicio = somarDias(hoje, -(CLASSE_JANELA_DIAS - 1));
+  // Soma os atributos dos registros que passam no filtro
+  const somar = filtro => {
+    const pts = { FOR: 0, AGI: 0, VIT: 0, RES: 0 };
+    for (const t of estado.treinos) {
+      if (!t || typeof t.data !== 'string' || !filtro(t)) continue;
+      for (const k of Object.keys(pts)) pts[k] += Math.max(0, Number(t.atributos && t.atributos[k]) || 0);
+    }
+    return pts;
+  };
+  const totalDe = pts => pts.FOR + pts.AGI + pts.VIT + pts.RES;
+  let pts = somar(t => t.data >= inicio && t.data <= hoje);
+  let janela = 'recente';
+  if (totalDe(pts) < CLASSE_PONTOS_MIN) { pts = somar(() => true); janela = 'tudo'; }
+  const total = totalDe(pts);
+  const pct = {};
+  for (const k of Object.keys(pts)) pct[k] = total ? (pts[k] * 100) / total : 0;
+  return { pts, pct, total, janela };
+}
+
+// Regra da classe a partir do perfil (em % dos pontos ganhos):
+//  Guerreiro: FOR ≥ 40% e 10 pontos à frente do 2º atributo
+//  Assassino: AGI ≥ 40% e 10 pontos à frente do 2º atributo
+//  Guardião:  VIT + RES ≥ 65%
+//  Andarilho: nenhum dos casos acima (perfil equilibrado)
+// Histerese: a classe ATUAL ganha folga de 5 pontos (fica mais fácil continuar nela do que entrar).
+// Devolve o id da classe ou null se ainda não há pontos.
+function classeDoPerfil(perfil, atual) {
+  if (!perfil || perfil.total <= 0) return null;
+  const p = perfil.pct;
+  const folga = id => (atual === id ? CLASSE_FOLGA : 0);
+  // Diferença entre o atributo e o maior dos outros três
+  const margem = k => p[k] - Math.max(...Object.keys(p).filter(x => x !== k).map(x => p[x]));
+  if (p.FOR >= CLASSE_LIMITE_DOMINANTE - folga('guerreiro') && margem('FOR') >= CLASSE_MARGEM - folga('guerreiro')) return 'guerreiro';
+  if (p.AGI >= CLASSE_LIMITE_DOMINANTE - folga('assassino') && margem('AGI') >= CLASSE_MARGEM - folga('assassino')) return 'assassino';
+  if (p.VIT + p.RES >= CLASSE_LIMITE_GUARDIAO - folga('guardiao')) return 'guardiao';
+  return 'andarilho';
+}
+
+// Atualiza a classe do jogador (desperta, marca a tendência ou troca depois de 7 dias)
+function atualizarClasse() {
+  const c = estado.classe;
+  const hoje = estado.dia.data;
+  const perfil = perfilDeAtributos();
+  // 1) Ainda sem classe: desperta ao chegar a 10 treinos registrados
+  if (!c.atual) {
+    if (estado.treinos.length < CLASSE_TREINOS_MIN) return;
+    const nova = classeDoPerfil(perfil, null);
+    if (!nova) return;
+    Object.assign(c, { atual: nova, desde: hoje, despertadaEm: hoje, candidata: null, candidataDesde: null });
+    avisoClasse(null, nova, perfil);
+    return;
+  }
+  // 2) Já tem classe: o perfil aponta para outra?
+  const calculada = classeDoPerfil(perfil, c.atual);
+  if (!calculada || calculada === c.atual) {
+    // Perfil voltou para a classe atual (ou sem dados): esquece a tendência
+    c.candidata = null;
+    c.candidataDesde = null;
+    return;
+  }
+  if (c.candidata !== calculada) {
+    // Nova tendência: começa a contar os dias a partir de hoje
+    c.candidata = calculada;
+    c.candidataDesde = hoje;
+    return;
+  }
+  // 3) A mesma tendência se manteve por 7 dias: troca de classe
+  if (diasEntre(c.candidataDesde, hoje) >= CLASSE_DIAS_TROCA) {
+    const antiga = c.atual;
+    Object.assign(c, { atual: calculada, desde: hoje, candidata: null, candidataDesde: null });
+    avisoClasse(antiga, calculada, perfil);
+  }
+}
+
+// Emblema SVG de uma classe (null = sem classe), no tamanho pedido
+function svgEmblema(id, tamanho = 24) {
+  const desenho = CLASSES[id] ? CLASSES[id].emblema : EMBLEMA_SEM_CLASSE;
+  return `<svg class="emblema" viewBox="0 0 24 24" width="${tamanho}" height="${tamanho}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${desenho}</svg>`;
+}
+
+// Barra empilhada do perfil (FOR/AGI/VIT/RES) com a legenda em %
+function barraPerfil(perfil) {
+  const ordem = ['FOR', 'AGI', 'VIT', 'RES'];
+  if (!perfil.total) return '<p class="suave">Sem pontos de atributo ainda. Registre treinos para formar o perfil.</p>';
+  const partes = ordem.filter(k => perfil.pts[k] > 0)
+    .map(k => `<i style="width:${perfil.pct[k].toFixed(1)}%;background:${CORES_ATRIBUTO[k]}"></i>`).join('');
+  const legenda = ordem.map(k => `<span><b style="color:${CORES_ATRIBUTO[k]}">${k}</b> ${Math.round(perfil.pct[k])}%</span>`).join('');
+  return `<div class="perfil-barra" role="img" aria-label="Perfil: ${ordem.map(k => `${k} ${Math.round(perfil.pct[k])}%`).join(', ')}">${partes}</div>
+    <div class="perfil-legenda">${legenda}</div>`;
+}
+
+// Aviso [CLASSE DESPERTADA] (antiga = null) ou [MUDANÇA DE CLASSE] (Andarilho → Guerreiro)
+function avisoClasse(antiga, nova, perfil) {
+  const cl = CLASSES[nova];
+  mostrarAviso({
+    titulo: antiga ? '[MUDANÇA DE CLASSE]' : '[CLASSE DESPERTADA]',
+    tipo: 'classe',
+    classe: `tema-classe-${nova}`, // define --cor-classe do aviso (borda, clarão e emblema)
+    html: `<div class="classe-aviso"><div class="classe-anim">${svgEmblema(nova, 84)}</div></div>
+           <p class="classe-aviso-nome">${esc(cl.nome)}</p>
+           ${antiga ? `<p class="classe-troca"><span style="color:${CLASSES[antiga].cor}">${esc(CLASSES[antiga].nome)}</span> <span class="suave">→</span> <span style="color:${cl.cor}">${esc(cl.nome)}</span></p>` : ''}
+           <p class="voz" style="text-align:center">« ${esc(cl.frase)} »</p>
+           ${barraPerfil(perfil)}
+           <p class="suave" style="text-align:center">${antiga ? 'Seu perfil de treino mudou e se manteve.' : 'O sistema leu seu perfil de atributos.'} Classe = ${esc(cl.regra)}. Nenhum XP extra: o bônus é só a marca da classe.</p>`,
+    botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
+  });
+  vibrar([60, 40, 120]);
+}
+
+// Frase da classe no aviso de missão concluída (o "bônus" narrativo da classe)
+function ecoClasse() {
+  const id = estado.classe && estado.classe.atual;
+  if (!CLASSES[id]) return '';
+  const cl = CLASSES[id];
+  return `<p class="eco-classe" style="--cor-classe:${cl.cor}">${svgEmblema(id, 16)} ${esc(cl.nome)}: ${esc(cl.eco)}</p>`;
+}
+
+// ---------- Conquistas (medalhas) ----------
+
+// Texto em minúsculas sem acentos (para reconhecer "Flexão", "Força A" etc.)
+function normalizar(texto) {
+  return String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+// Tipo de treino de um registro de missão: o gravado (v4 em diante) ou, em dados antigos,
+// o tipo do dia do plano que tem o mesmo nome (ex.: "Circuito metabólico" -> circuito)
+function tipoDoRegistro(t) {
+  if (t && TIPOS_TREINO[t.tipoTreino]) return t.tipoTreino;
+  const nome = normalizar(t && t.nomeTreino);
+  if (!nome) return null;
+  const dia = estado.plano.find(p => normalizar(p.nome) === nome);
+  return dia ? dia.tipo : null;
+}
+
+// Calcula, UMA vez, todos os números que as medalhas usam (histórico, diário, estatísticas)
+function contextoConquistas() {
+  const e = estado;
+  const hoje = e.dia.data;
+  const est = e.estatisticas;
+  const ctx = {
+    melhorStreak: e.melhorStreak, treinos: est.treinosSalvos, missoes: est.missoesConcluidas,
+    penalidades: est.penalidadesCumpridas, km: est.kmTotal, hiitCronometro: est.hiitCronometro || 0,
+    nivel: nivelDoXp(e.jogador.xpTotal).nivel, classe: e.classe && e.classe.atual ? 1 : 0,
+    forcaA: 0, forcaB: 0, circuito5: 0, recuperacoesAtivas: 0, domingo: 0,
+    flexoes: 0, pranchaMax: 0, recordes: 0, hiit: 0, semanas: 0, mesesLimpos: 0, ouvir: 0
+  };
+
+  // 1) Séries do histórico (+ missão de hoje em andamento), do treino mais antigo ao mais novo
+  const melhores = new Map();   // melhor marca até aqui: "nome|tipo" -> valor
+  const diasHiit = new Set();   // dias com um bloco de HIIT completo
+  for (const f of fontesDeTreino()) {
+    // Marcas deste treino: "nome|tipo" -> { anterior (melhor dos treinos ANTERIORES), max, subiu }
+    // (a ordem das séries dentro do treino não importa: vale o máximo do treino)
+    const marcas = new Map();
+    for (const ex of f.exercicios) {
+      const nomeBruto = String(ex.nome || '').trim();
+      const nome = normalizar(nomeBruto);
+      for (const s of (Array.isArray(ex.series) ? ex.series : [])) {
+        if (!s || typeof s !== 'object') continue;
+        if (nome.startsWith('flex')) ctx.flexoes += Math.max(0, Number(s.reps) || 0);            // flexões (todas as variações)
+        if (nome.includes('prancha')) ctx.pranchaMax = Math.max(ctx.pranchaMax, Number(s.seg) || 0); // prancha numa série
+        if (s.hiit && (Number(s.min) || 0) >= HIIT_BLOCO_MIN) diasHiit.add(f.data);               // bloco de HIIT
+        // Recordes: mesma chave dos recordes pessoais
+        for (const [tipo, valor] of marcasDaSerie(s)) {
+          const chave = `${nomeBruto.toLowerCase()}|${tipo}`;
+          let m = marcas.get(chave);
+          if (!m) { m = { anterior: melhores.get(chave), max: valor, subiu: false }; marcas.set(chave, m); }
+          else if (valor > m.max + 1e-9) { m.max = valor; m.subiu = true; }
+        }
+      }
+    }
+    // Recorde batido (no máximo 1 por exercício/tipo em cada treino): superou a melhor marca
+    // anterior; num exercício estreando, só se uma série superou outra do mesmo treino
+    for (const [chave, m] of marcas) {
+      if (m.anterior !== undefined ? m.max > m.anterior + 1e-9 : m.subiu) ctx.recordes++;
+      melhores.set(chave, m.anterior !== undefined ? Math.max(m.anterior, m.max) : m.max);
     }
   }
+  ctx.hiit = diasHiit.size;
+  // Recordes: o maior entre o que o histórico comprova e os avisos [NOVO RECORDE] já mostrados
+  // (o contador pega casos que só existem "ao vivo", ex.: ajustar uma série no mesmo dia)
+  ctx.recordes = Math.max(ctx.recordes, Number(est.recordesBatidos) || 0);
+
+  // 2) Missões do plano registradas (Força A/B, circuito, recuperação ativa, descanso)
+  for (const t of e.treinos) {
+    if (!t || t.origem !== 'missao' || typeof t.data !== 'string') continue;
+    const tipo = tipoDoRegistro(t);
+    const nome = normalizar(t.nomeTreino);
+    if (tipo === 'forca') {
+      // Pelo nome ("Força A"/"Força B"); se o nome não diz, pelo dia (segunda = A, quinta = B)
+      if (/\bforca a\b/.test(nome)) ctx.forcaA++;
+      else if (/\bforca b\b/.test(nome)) ctx.forcaB++;
+      else if (diaDaSemana(t.data) === 1) ctx.forcaA++;
+      else if (diaDaSemana(t.data) === 4) ctx.forcaB++;
+    }
+    if (tipo === 'recuperacao') ctx.recuperacoesAtivas++;
+    if (tipo === 'descanso') ctx.domingo++;
+    if (tipo === 'circuito') {
+      // 5ª volta = todos os exercícios do registro com pelo menos 5 séries
+      const exs = (Array.isArray(t.exercicios) ? t.exercicios : []).filter(x => x && Array.isArray(x.series));
+      if (exs.length && exs.every(x => x.series.length >= 5)) ctx.circuito5++;
+    }
+  }
+
+  // 3) Diário (calendário): semanas perfeitas, meses limpos e "ouvir o corpo"
+  const missaoNoDia = d => e.diario[d] === 'missao' || (d === hoje && e.dia.concluida);
+  const valida = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  // Primeira data conhecida (ativação, diário ou histórico)
+  let inicio = valida(e.criadoEm) ? e.criadoEm : hoje;
+  for (const d of Object.keys(e.diario)) if (d < inicio) inicio = d;
+  for (const t of e.treinos) if (t && valida(t.data) && t.data < inicio) inicio = t.data;
+  // Semana perfeita: todos os dias NÃO-descanso do plano daquela semana com missão concluída
+  const obrigatorios = [0, 1, 2, 3, 4, 5, 6].filter(i => e.plano[i] && e.plano[i].tipo !== 'descanso');
+  if (obrigatorios.length) {
+    for (let seg = inicioSemana(inicio); seg <= hoje; seg = somarDias(seg, 7)) {
+      const datas = obrigatorios.map(dow => somarDias(seg, (dow + 6) % 7)); // segunda = +0 ... domingo = +6
+      if (datas.every(d => d <= hoje && missaoNoDia(d))) ctx.semanas++;
+    }
+  }
+  // Mês limpo: mês já encerrado, todos os dias com registro no diário, nenhuma falha e ao menos 1 missão
+  const mesAtual = hoje.slice(0, 7);
+  for (let mes = inicio.slice(0, 7); mes < mesAtual;) {
+    const [ano, m] = mes.split('-').map(Number);
+    const diasNoMes = new Date(ano, m, 0).getDate();
+    let limpo = true;
+    let temMissao = false;
+    for (let dia = 1; dia <= diasNoMes; dia++) {
+      const sit = e.diario[`${mes}-${String(dia).padStart(2, '0')}`];
+      if (!sit || sit === 'falha') { limpo = false; break; }
+      if (sit === 'missao') temMissao = true;
+    }
+    if (limpo && temMissao) ctx.mesesLimpos++;
+    mes = dataLocal(new Date(ano, m, 1, 12)).slice(0, 7); // próximo mês
+  }
+  // Ouvir o corpo: dia de recuperação seguido de missão cumprida em até 2 dias
+  for (const [d, sit] of Object.entries(e.diario)) {
+    if (sit === 'recuperacao' && (missaoNoDia(somarDias(d, 1)) || missaoNoDia(somarDias(d, 2)))) { ctx.ouvir = 1; break; }
+  }
+  return ctx;
+}
+
+// Concede as medalhas atingidas (e os títulos ligados a elas).
+// retro = true na sincronização de dados antigos (a medalha fica marcada como "sincronizada").
+// Medalhas NUNCA são retiradas (nem ao excluir um registro do histórico).
+// Devolve { novas: [{ c, tier, chave }], titulos: [ids], silenciosas: quantidade }
+function concederConquistas(retro) {
+  const hoje = estado.dia.data;
+  const conq = estado.conquistas;
+  let ordem = Date.now();
+  let silenciosas = 0;
+  const novas = [];
+  // Títulos que o jogador já tinha garantem a medalha correspondente. Fora da sincronização
+  // isso é silencioso (só corrige dados); na sincronização entra no aviso-resumo.
+  for (const tituloId of estado.jogador.titulos) {
+    const chave = MEDALHA_DO_TITULO[tituloId];
+    if (!chave || conq[chave]) continue;
+    conq[chave] = { data: hoje, retro: true, t: ordem++ };
+    const [id, t] = chave.split(':');
+    const c = CONQUISTAS.find(x => x.id === id);
+    if (retro && c) novas.push({ c, tier: c.tiers.find(x => x.t === t), chave });
+    else silenciosas++;
+  }
+  const ctx = contextoConquistas();
+  for (const c of CONQUISTAS) {
+    const valor = Number(c.valor(ctx)) || 0;
+    for (const tier of c.tiers) {
+      const chave = `${c.id}:${tier.t}`;
+      if (conq[chave] || valor < tier.meta) continue;
+      conq[chave] = { data: hoje, retro: !!retro, t: ordem++ };
+      novas.push({ c, tier, chave });
+    }
+  }
+  // Títulos concedidos pelas medalhas novas
+  const titulos = [];
+  for (const n of novas) {
+    const id = n.tier.titulo;
+    if (id && !estado.jogador.titulos.includes(id)) { estado.jogador.titulos.push(id); titulos.push(id); }
+  }
+  return { novas, titulos, silenciosas };
+}
+
+// Nome de uma medalha com o tier ("Chama acesa — Prata", "Rank B", "Força A")
+function nomeMedalha(c, t) {
+  if (t === 'unico') return c.nome;
+  if (c.id === 'rank') return TIERS[t].nome;
+  return `${c.nome} — ${TIERS[t].nome}`;
+}
+
+// Desenha uma medalha em SVG: forma + aro interno + ícone, na cor do tier.
+// t = tier conquistado (null = bloqueada: silhueta escura com "?")
+function svgMedalha(c, t, classe = '') {
+  const forma = FORMAS_MEDALHA[c.forma] || FORMAS_MEDALHA.circulo;
+  let icone;
+  if (!t) icone = '<text x="12" y="17.5" class="med-q">?</text>';
+  else if (c.icone === 'rank') icone = `<text x="12" y="18" class="med-letra">${esc(t)}</text>`;
+  else if (c.icone && c.icone.letra) icone = `<text x="12" y="18" class="med-letra">${esc(c.icone.letra)}</text>`;
+  else icone = ICONES_MEDALHA[c.icone] || ICONES_MEDALHA.estrela;
+  return `<svg class="med-svg ${t ? 'ganha' : 'bloqueada'} ${classe}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"${t ? ` style="--cor-tier:${TIERS[t].cor}"` : ''}>
+    <path class="med-forma" d="${forma}"/>
+    <path class="med-aro" d="${forma}" transform="translate(24 24) scale(.8) translate(-24 -24)"/>
+    <g class="med-icone" transform="translate(12 12)">${icone}</g></svg>`;
+}
+
+// Situação de uma conquista para a tela: tiers ganhos, maior tier, próximo tier e progresso
+function situacaoConquista(c, ctx) {
+  const ganhos = c.tiers.filter(tier => estado.conquistas[`${c.id}:${tier.t}`]);
+  const maior = ganhos.length ? ganhos[ganhos.length - 1] : null;
+  const proximo = c.tiers.find(tier => !estado.conquistas[`${c.id}:${tier.t}`]) || null;
+  const valor = Math.max(0, Number(c.valor(ctx)) || 0);
+  const pct = proximo ? Math.min(100, Math.round((valor / proximo.meta) * 100)) : 100;
+  return { ganhos, maior, proximo, valor, pct };
+}
+
+// Quantas medalhas (tiers) o jogador tem, contando só as que existem na lista atual
+function medalhasGanhas() {
+  let n = 0;
+  for (const c of CONQUISTAS) for (const tier of c.tiers) if (estado.conquistas[`${c.id}:${tier.t}`]) n++;
+  return n;
+}
+
+// Últimas medalhas conquistadas (mais recentes primeiro): [{ c, t, info }]
+function ultimasMedalhas(qtd) {
+  const lista = [];
+  for (const c of CONQUISTAS) {
+    for (const tier of c.tiers) {
+      const info = estado.conquistas[`${c.id}:${tier.t}`];
+      if (info) lista.push({ c, t: tier.t, info });
+    }
+  }
+  lista.sort((a, b) => b.info.data.localeCompare(a.info.data) || (b.info.t - a.info.t));
+  return lista.slice(0, qtd);
+}
+
+// Aviso de medalhas novas: [CONQUISTA DESBLOQUEADA] (uma), [CONQUISTAS DESBLOQUEADAS] (várias,
+// agrupadas num aviso só) ou [CONQUISTAS SINCRONIZADAS] (resumo da migração de dados antigos)
+function avisoConquistas(novas, titulos, sincronizacao) {
+  const nomesTitulos = titulos.map(id => (TITULOS.find(t => t.id === id) || {}).nome).filter(Boolean);
+  const linhaTitulos = nomesTitulos.length
+    ? `<p class="voz ouro" style="text-align:center">Título${nomesTitulos.length > 1 ? 's' : ''} concedido${nomesTitulos.length > 1 ? 's' : ''}: ${nomesTitulos.map(n => `« ${esc(n)} »`).join(' ')}</p>` : '';
+  let html;
+  if (novas.length === 1 && !sincronizacao) {
+    // Uma medalha: grande, com nome, tier e descrição
+    const { c, tier } = novas[0];
+    html = `<div class="med-aviso"><div class="med-aviso-unica">${svgMedalha(c, tier.t)}</div></div>
+      <p class="med-aviso-nome">${esc(nomeMedalha(c, tier.t))}</p>
+      <p style="text-align:center">${esc(c.desc)}</p>`;
+  } else {
+    // Várias: grade pequena (até 8) + "e mais N"
+    const mostrar = novas.slice(0, 8);
+    html = `<p class="voz" style="text-align:center">${sincronizacao ? `Seu histórico já comprovava <b>${novas.length}</b> medalha(s).` : `<b>${novas.length}</b> medalhas de uma vez.`}</p>
+      <div class="med-aviso"><div class="med-aviso-grade">${mostrar.map(n =>
+        `<div class="med-aviso-item">${svgMedalha(n.c, n.tier.t)}<small>${esc(nomeMedalha(n.c, n.tier.t))}</small></div>`).join('')}</div></div>
+      ${novas.length > mostrar.length ? `<p class="suave" style="text-align:center">e mais ${novas.length - mostrar.length}.</p>` : ''}`;
+  }
+  mostrarAviso({
+    titulo: sincronizacao ? '[CONQUISTAS SINCRONIZADAS]' : (novas.length === 1 ? '[CONQUISTA DESBLOQUEADA]' : '[CONQUISTAS DESBLOQUEADAS]'),
+    tipo: 'conquista',
+    html: `${html}${linhaTitulos}<p class="suave" style="text-align:center">Veja a coleção no Inventário.</p>`,
+    botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
+  });
+  vibrar([50, 40, 50, 40, 120]);
 }
 
 
@@ -1648,7 +2387,8 @@ function registrarTreinoDaMissao(treinoDia) {
   const d = estado.dia;
   const exercicios = exerciciosDaMissao(treinoDia);
   if (!exercicios.length) return null;
-  const treino = { id: novoId(), data: d.data, hora: horaLocal(), origem: 'missao', nomeTreino: treinoDia.nome, exercicios };
+  // tipoTreino (v4): guarda o tipo do dia (forca, hiit, circuito...) para as medalhas reconhecerem o treino
+  const treino = { id: novoId(), data: d.data, hora: horaLocal(), origem: 'missao', nomeTreino: treinoDia.nome, tipoTreino: treinoDia.tipo, exercicios };
   const calc = calcularTreino(treino, d.data);
   treino.pontos = Math.round(calc.pontosTotal);
   treino.xp = calc.xp;
@@ -1707,6 +2447,7 @@ function gravarSerie(item, indice, valor) {
 function aposMudarSeries() {
   if (estado.dia.concluida) sincronizarRegistroMissao();
   else verificarMissao();
+  verificarTitulos(); // medalhas (ex.: 5ª volta bônus, recordes) — roda depois do aviso de recorde
   salvar();
   renderizar();
 }
@@ -1821,6 +2562,7 @@ function verificarMissaoPlano() {
            ${atr ? `<p>Atributos: ${atr}</p>` : ''}
            ${reg && reg.calc.limitado ? `<p class="voz ouro">[LIMITE DIÁRIO DE XP DE TREINO]</p>` : ''}
            <p class="linha-seq">${ICONE_CHAMA(true)}Sequência atual: <b data-fx-de="${estado.streak - 1}">${estado.streak}</b> dia(s).</p>
+           ${ecoClasse()}
            <p class="suave">${treino.itens.some(it => it.extra > 0) ? 'Séries bônus marcadas agora ainda entram no registro. ' : ''}Descanse bem e hidrate-se.</p>`
   });
   ganharXp(bonus + xpTreino);
@@ -1845,6 +2587,7 @@ function verificarMissaoPersonalizada() {
     tipo: 'sucesso',
     html: `<p class="voz ok">Recompensa: +${BONUS_MISSAO} XP</p>
            <p class="linha-seq">${ICONE_CHAMA(true)}Sequência atual: <b data-fx-de="${estado.streak - 1}">${estado.streak}</b> dia(s).</p>
+           ${ecoClasse()}
            <p class="suave">Bom trabalho. Descanse bem e hidrate-se.</p>`
   });
   ganharXp(BONUS_MISSAO);
@@ -1933,8 +2676,8 @@ function proximoAviso() {
       proximoAviso();    // mostra o próximo, se houver
     });
   });
-  // Avisos de nível/título/rank (um único botão) fecham com um toque em qualquer lugar
-  if ((aviso.tipo === 'nivel' || aviso.tipo === 'rank' || aviso.tipo === 'recorde') && aviso.botoes.length === 1) {
+  // Avisos de nível/rank/recorde/classe/conquista (um único botão) fecham com um toque em qualquer lugar
+  if (['nivel', 'rank', 'recorde', 'classe', 'conquista'].includes(aviso.tipo) && aviso.botoes.length === 1) {
     const abertoEm = Date.now();
     modal.insertAdjacentHTML('beforeend', '<p class="dica-fechar">toque para continuar</p>');
     overlay.onclick = ev => {
@@ -2264,6 +3007,8 @@ function renderStatus() {
       </div>
     </div>
 
+    ${janelaClasseStatus()}
+
     <div class="janela">
       <div class="janela-titulo">[ ATRIBUTOS ]</div>
       <div class="atributos">
@@ -2272,6 +3017,8 @@ function renderStatus() {
           <small>${DESCRICAO_ATRIBUTOS[k]}</small></div>`).join('')}
       </div>
     </div>
+
+    ${janelaMedalhasStatus()}
 
     <div class="janela">
       <div class="janela-titulo">[ HOJE ]</div>
@@ -2283,6 +3030,58 @@ function renderStatus() {
       <p class="suave">Treinos registrados: ${estado.treinos.length} · XP total: <span data-contar="xp-total">${j.xpTotal}</span></p>
       <button class="btn primario" data-acao="aba" data-aba="missoes">Ir para Missões</button>
     </div>`;
+}
+
+// Janela [ CLASSE ] do Status: emblema, nome, frase, perfil de atributos e tendência.
+// Sem classe: dica de como ela desperta (10 treinos registrados) e o perfil que está se formando.
+function janelaClasseStatus() {
+  const c = estado.classe;
+  const perfil = perfilDeAtributos();
+  const rotuloPerfil = `<span class="rotulo">Perfil — ${perfil.janela === 'recente' ? `últimos ${CLASSE_JANELA_DIAS} dias` : 'todo o histórico'}</span>`;
+  if (!CLASSES[c.atual]) {
+    const feitos = Math.min(estado.treinos.length, CLASSE_TREINOS_MIN);
+    const pct = Math.round((feitos / CLASSE_TREINOS_MIN) * 100);
+    return `<div class="janela janela-classe sem-classe">
+      <div class="janela-titulo">[ CLASSE ]</div>
+      <div class="classe-topo">
+        <span class="classe-emblema">${svgEmblema(null, 44)}</span>
+        <div><b class="classe-nome">Sem classe</b>
+          <small>A classe desperta com ${CLASSE_TREINOS_MIN} treinos registrados e vem do seu perfil de atributos — não é escolhida.</small></div>
+      </div>
+      <span class="rotulo">Treinos — <span class="xp-num">${feitos}</span> / <span class="xp-num">${CLASSE_TREINOS_MIN}</span></span>
+      <div class="barra"><div class="barra-preench" data-fx-barra="classe-treinos" style="width:${pct}%"></div></div>
+      ${perfil.total ? rotuloPerfil + barraPerfil(perfil) : ''}
+    </div>`;
+  }
+  const cl = CLASSES[c.atual];
+  // Tendência: o perfil aponta para outra classe (troca depois de 7 dias seguidos)
+  let tendencia = '';
+  if (CLASSES[c.candidata] && c.candidataDesde) {
+    const faltam = Math.max(0, CLASSE_DIAS_TROCA - diasEntre(c.candidataDesde, estado.dia.data));
+    tendencia = `<p class="suave">Tendência: <b style="color:${CLASSES[c.candidata].cor}">${esc(CLASSES[c.candidata].nome)}</b> — ${faltam ? `troca em ${faltam} dia(s) se o perfil se mantiver` : 'troca na próxima verificação'}.</p>`;
+  }
+  return `<div class="janela janela-classe tema-classe-${c.atual}">
+    <div class="janela-titulo">[ CLASSE ]</div>
+    <div class="classe-topo">
+      <span class="classe-emblema">${svgEmblema(c.atual, 44)}</span>
+      <div><b class="classe-nome">${esc(cl.nome)}</b><small>« ${esc(cl.frase)} »</small></div>
+    </div>
+    ${rotuloPerfil}
+    ${barraPerfil(perfil)}
+    ${tendencia}
+  </div>`;
+}
+
+// Janela [ MEDALHAS ] do Status: as 3 últimas medalhas e o total
+function janelaMedalhasStatus() {
+  const ultimas = ultimasMedalhas(3);
+  return `<div class="janela">
+    <div class="janela-titulo">[ MEDALHAS ]</div>
+    <p class="suave" style="text-align:center"><b class="xp-num" data-contar="medalhas">${medalhasGanhas()}</b> / ${TOTAL_MEDALHAS} medalhas</p>
+    <div class="med-ultimas">${ultimas.map(m => `<button class="med-mini" data-acao="med-detalhe" data-id="${m.c.id}">
+      ${svgMedalha(m.c, m.t)}<small>${esc(nomeMedalha(m.c, m.t))}</small></button>`).join('') || '<p class="vazio">Nenhuma medalha ainda.</p>'}</div>
+    <button class="btn" data-acao="aba" data-aba="inventario">Ver coleção</button>
+  </div>`;
 }
 
 // Resumo curto da missão de hoje para o Status: "X/Y séries", "Descanso", "Recuperação"...
@@ -2752,6 +3551,9 @@ function renderSistema() {
       <p class="suave">Rank: E (1–9), D (10–19), C (20–34), B (35–49), A (50–69), S (70+).</p>
       <p class="suave">Recorde pessoal = a melhor marca de cada exercício, numa série: mais repetições; com carga, o maior carga × reps; pranchas e afins, o maior tempo em segundos; cardio, a maior distância e o maior tempo. Vale para as séries da missão e do treino extra. Bater a marca anterior mostra [NOVO RECORDE] (o primeiro registro de um exercício só cria a marca). Excluir um registro recalcula os recordes.</p>
       <p class="suave">Calendário (Evolução): azul = treino ou missão concluída, cinza = descanso, verde = dia de recuperação, vermelho = missão não cumprida.</p>
+      <p class="suave">Classe: não é escolhida — desperta com ${CLASSE_TREINOS_MIN} treinos registrados, pelo perfil de atributos. O perfil soma os pontos de atributo GANHOS (sem a base ${BASE_ATRIBUTO}) nos registros dos últimos ${CLASSE_JANELA_DIAS} dias (se houver menos de ${CLASSE_PONTOS_MIN} pontos, usa o histórico inteiro). Guerreiro = FOR ≥ ${CLASSE_LIMITE_DOMINANTE}% e ${CLASSE_MARGEM} pontos à frente do 2º atributo; Assassino = AGI ≥ ${CLASSE_LIMITE_DOMINANTE}% e ${CLASSE_MARGEM} pontos à frente; Guardião = VIT + RES ≥ ${CLASSE_LIMITE_GUARDIAO}%; Andarilho = perfil equilibrado (nenhum dos casos).</p>
+      <p class="suave">Troca de classe (histerese): a classe atual tem folga de ${CLASSE_FOLGA} pontos nos limites, e a nova classe precisa aparecer no perfil por ${CLASSE_DIAS_TROCA} dias seguidos. A classe não dá XP: o bônus é só visual (cor, emblema e uma frase ao concluir a missão).</p>
+      <p class="suave">Medalhas: calculadas a partir do histórico, do diário e das estatísticas; algumas têm bronze/prata/ouro (ou ranks D–S) e algumas concedem títulos. Medalhas conquistadas nunca são retiradas — nem ao excluir um registro do histórico (a classe, sim, recalcula). Semana perfeita = todos os dias obrigatórios do plano concluídos na mesma semana; dia de recuperação não conta como concluído (descansar doente vale mais que qualquer medalha).</p>
     </div>
 
     <div class="janela alerta">
@@ -2999,6 +3801,10 @@ function anunciarRecordes(antes) {
     if (a && r.valor > a.valor + 1e-9) novos.push({ novo: r, anterior: a });
   }
   if (!novos.length) return;
+  // Conta os recordes anunciados (medalha "Quebra-marcas") e verifica as medalhas depois do aviso
+  estado.estatisticas.recordesBatidos = (Number(estado.estatisticas.recordesBatidos) || 0) + novos.length;
+  verificarTitulos();
+  salvar();
   // Um único aviso, mesmo que a ação (ex.: volta do circuito) bata vários recordes
   const html = novos.map(({ novo, anterior }) => {
     // Número que "conta" do valor antigo ao novo (só para marcas inteiras sem carga)
@@ -3537,23 +4343,54 @@ function renderInventario() {
   const opcoesTitulo = TITULOS.filter(t => j.titulos.includes(t.id))
     .map(t => `<option value="${t.id}" ${t.id === j.titulo ? 'selected' : ''}>${esc(t.nome)}</option>`).join('');
   const conquistados = TITULOS.filter(t => j.titulos.includes(t.id)).length;
-  // Lista: conquistados (◆) e bloqueados (◇) com o objetivo e uma barrinha de progresso
+  // Números das medalhas calculados uma vez (progresso da grade e dos títulos)
+  const ctx = contextoConquistas();
+  // Lista de títulos: conquistados (◆) e bloqueados (◇) com o progresso da medalha que concede
   const lista = TITULOS.map(t => {
     const tem = j.titulos.includes(t.id);
     if (tem) return `<div class="titulo-item"><span class="destaque">◆</span> <b>${esc(t.nome)}</b>${t.id === j.titulo ? ' <span class="tag">equipado</span>' : ''}<br><small>${esc(t.desc)}</small></div>`;
     let prog = '';
-    if (t.progresso) {
-      const [atual, meta] = t.progresso(estado);
-      const pct = Math.min(100, Math.round((Math.max(0, atual) / meta) * 100));
-      prog = `<div class="barra" aria-hidden="true"><div class="barra-preench" style="width:${pct}%"></div></div><small>${fmtNum(Math.min(atual, meta))} / ${fmtNum(meta)}</small>`;
+    const chave = MEDALHA_DO_TITULO[t.id];
+    const c = chave && CONQUISTAS.find(x => x.id === chave.split(':')[0]);
+    const tier = c && c.tiers.find(x => x.t === chave.split(':')[1]);
+    if (c && tier) {
+      const atual = Math.max(0, Number(c.valor(ctx)) || 0);
+      const pct = Math.min(100, Math.round((atual / tier.meta) * 100));
+      prog = `<div class="barra" aria-hidden="true"><div class="barra-preench" style="width:${pct}%"></div></div><small>${fmtNum(Math.min(atual, tier.meta))} / ${fmtNum(tier.meta)} · medalha ${esc(nomeMedalha(c, tier.t))}</small>`;
     }
     return `<div class="titulo-item bloqueado">◇ <b>${esc(t.nome)}</b><br><small>Objetivo: ${esc(t.desc)}</small>${prog}</div>`;
   }).join('');
+  // Grade de medalhas (uma célula por conquista; a cor mostra o maior tier ganho)
+  const situacoes = CONQUISTAS.map(c => ({ c, s: situacaoConquista(c, ctx) }));
+  const filtradas = situacoes.filter(({ s }) =>
+    invFiltro === 'ganhas' ? s.ganhos.length > 0 : invFiltro === 'faltando' ? !!s.proximo : true);
+  const celulas = filtradas.map(({ c, s }) => {
+    const t = s.maior ? s.maior.t : null;
+    // Pontinhos dos tiers (bronze/prata/ouro ou D..S): aceso = ganho
+    const pips = c.tiers.length > 1
+      ? `<span class="med-pips" aria-hidden="true">${c.tiers.map(tier => `<i class="${estado.conquistas[`${c.id}:${tier.t}`] ? 'on' : ''}" style="--cor-tier:${TIERS[tier.t].cor}"></i>`).join('')}</span>` : '';
+    const rotulo = t ? nomeMedalha(c, t) : `${c.nome} (bloqueada)`;
+    return `<button class="med-celula ${t ? 'ganha' : 'bloqueada'}" data-acao="med-detalhe" data-id="${c.id}"${t ? ` style="--cor-tier:${TIERS[t].cor}"` : ''} aria-label="${esc(rotulo)}">
+      ${svgMedalha(c, t)}
+      <span class="med-nome">${esc(t && c.id === 'rank' ? TIERS[t].nome : c.nome)}</span>
+      ${pips}
+      ${s.proximo ? `<span class="med-prog" aria-hidden="true"><i style="width:${s.pct}%"></i></span>` : ''}
+    </button>`;
+  }).join('');
+  const filtro = (valor, nome) => `<button class="dia-btn ${invFiltro === valor ? 'ativo' : ''}" data-acao="inv-filtro" data-filtro="${valor}">${nome}</button>`;
   document.getElementById('aba-inventario').innerHTML = `
     <div class="janela">
       <div class="janela-titulo">[ TÍTULO EQUIPADO ]</div>
       <select data-campo="titulo" aria-label="Título equipado">${opcoesTitulo}</select>
-      <p class="suave">O título equipado aparece na janela de Status.</p>
+      <p class="suave">O título equipado aparece na janela de Status. Títulos são concedidos por medalhas.</p>
+    </div>
+
+    <div class="janela">
+      <div class="janela-titulo">[ COLEÇÃO DE MEDALHAS ]</div>
+      <p class="suave" style="text-align:center"><b class="xp-num" data-contar="inv-medalhas">${medalhasGanhas()}</b> / ${TOTAL_MEDALHAS} medalhas</p>
+      <div class="opcoes-efeitos">${filtro('todas', 'Todas')}${filtro('ganhas', 'Conquistadas')}${filtro('faltando', 'Faltando')}</div>
+      <div class="med-grade">${celulas || '<p class="vazio">Nada aqui neste filtro.</p>'}</div>
+      <p class="suave">Toque numa medalha para ver os detalhes.</p>
     </div>
 
     <div class="janela">
@@ -3562,10 +4399,41 @@ function renderInventario() {
       ${lista}
     </div>
 
-    <div class="janela em-breve">
-      <div class="janela-titulo">[ MEDALHAS E ITENS ]</div>
-      <p class="suave">Em breve.</p>
+    <p class="em-breve-itens">[ ITENS ] — em breve</p>`;
+}
+
+// Janela de detalhe de uma medalha (aberta ao tocar na grade ou no Status)
+function abrirDetalheMedalha(id) {
+  const c = CONQUISTAS.find(x => x.id === id);
+  if (!c) return;
+  const ctx = contextoConquistas();
+  const s = situacaoConquista(c, ctx);
+  const t = s.maior ? s.maior.t : null;
+  const unidade = c.unidade ? ` ${c.unidade}` : '';
+  // Uma linha por tier: data (ganha) ou progresso (falta)
+  const linhas = c.tiers.map(tier => {
+    const info = estado.conquistas[`${c.id}:${tier.t}`];
+    const titulo = tier.titulo ? ` · título « ${esc((TITULOS.find(x => x.id === tier.titulo) || {}).nome || '')} »` : '';
+    const meta = c.tiers.length > 1 || tier.meta > 1 ? `${fmtNum(tier.meta)}${esc(unidade)}` : 'objetivo';
+    const estadoTier = info
+      ? `<span class="voz ok">${info.retro ? 'Sincronizada' : 'Conquistada'} em ${esc(formatarData(info.data))}</span>`
+      : `<span class="suave">${fmtNum(Math.min(s.valor, tier.meta))} / ${fmtNum(tier.meta)}${esc(unidade)}</span>
+         <span class="med-prog larga" aria-hidden="true"><i style="width:${Math.min(100, Math.round((s.valor / tier.meta) * 100))}%"></i></span>`;
+    return `<div class="med-tier ${info ? 'on' : ''}" style="--cor-tier:${TIERS[tier.t].cor}">
+      <div class="item-topo"><b>${esc(c.tiers.length > 1 ? TIERS[tier.t].nome : 'Medalha')}</b><span class="suave">${meta}${titulo}</span></div>
+      ${estadoTier}
     </div>`;
+  }).join('');
+  mostrarAviso({
+    titulo: '[ MEDALHA ]',
+    classe: 'aviso-medalha',
+    html: `<div class="med-detalhe-svg">${svgMedalha(c, t)}</div>
+      <p class="med-aviso-nome">${esc(t ? nomeMedalha(c, t) : c.nome)}</p>
+      <p style="text-align:center">${esc(c.desc)}</p>
+      ${c.retro === false ? '<p class="suave" style="text-align:center">Conta só a partir da versão com medalhas (o histórico antigo não registrava isso).</p>' : ''}
+      ${linhas}`,
+    botoes: [{ texto: 'Fechar', valor: true, classe: 'secundario' }]
+  });
 }
 
 
@@ -3724,7 +4592,7 @@ const ACOES = {
   'hist-excluir': async el => {
     const t = estado.treinos.find(x => x.id === el.dataset.id);
     if (!t) return;
-    const ok = await confirmar('[EXCLUIR REGISTRO]', `Excluir o treino de ${formatarData(t.data)}? O XP (${t.xp}) e os atributos ganhos nele serão removidos.`, 'Excluir');
+    const ok = await confirmar('[EXCLUIR REGISTRO]', `Excluir o treino de ${formatarData(t.data)}? O XP (${t.xp}) e os atributos ganhos nele serão removidos. Medalhas já conquistadas continuam.`, 'Excluir');
     if (!ok) return;
     estado.treinos = estado.treinos.filter(x => x.id !== t.id);
     perderXp(t.xp, t.data); // tira o XP do total e do dia do registro (gráfico de XP)
@@ -3736,6 +4604,8 @@ const ACOES = {
     // Devolve espaço no teto diário, se o registro for de um dia ainda guardado
     if (estado.xpTreinoPorDia[t.data]) estado.xpTreinoPorDia[t.data] = Math.max(0, estado.xpTreinoPorDia[t.data] - t.xp);
     estado.estatisticas.kmTotal = Math.max(0, estado.estatisticas.kmTotal - kmDoTreino(t));
+    // Medalhas já ganhas NÃO são retiradas; a classe recalcula o perfil (com a mesma histerese)
+    verificarTitulos();
     salvar();
     renderizar();
   },
@@ -3951,7 +4821,11 @@ const ACOES = {
       fases: fasesHiit(item),
       aoTerminar: () => {
         const atual = treinoDoDia(estado.dia.data).itens.find(it => it.id === id);
-        if (!atual || seriesDoItem(id)[0]) return; // já marcado ou o dia virou
+        if (!atual) return; // o dia virou
+        // Medalha "Até o último segundo": conta cada vez que o cronômetro chega ao fim
+        estado.estatisticas.hiitCronometro = (estado.estatisticas.hiitCronometro || 0) + 1;
+        verificarTitulos();
+        if (seriesDoItem(id)[0]) { salvar(); return; } // série já estava marcada
         const recordesAntes = mapaRecordes();
         gravarSerie(atual, 0, valorRapido(atual) || 20);
         salvar();
@@ -3965,6 +4839,15 @@ const ACOES = {
   // Abre/fecha a lista da semana na aba Missões
   'ver-semana': () => {
     verSemana = !verSemana;
+    renderizar();
+  },
+  // ----- Inventário (medalhas) -----
+  // Abre o detalhe de uma medalha (grade do Inventário ou últimas medalhas do Status)
+  'med-detalhe': el => abrirDetalheMedalha(el.dataset.id),
+  // Filtro da coleção: todas / conquistadas / faltando
+  'inv-filtro': el => {
+    if (!['todas', 'ganhas', 'faltando'].includes(el.dataset.filtro)) return;
+    invFiltro = el.dataset.filtro;
     renderizar();
   },
   // ----- Evolução -----
@@ -4215,6 +5098,7 @@ function checarVirada() {
     salvar();
     renderizar();
     avisosDeAbertura();
+    verificarTitulos(); // classe (histerese conta dias) e medalhas como "Mês limpo"
   }
 }
 
