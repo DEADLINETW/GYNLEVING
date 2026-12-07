@@ -373,7 +373,7 @@ html[data-efeitos="completo"] .fx-glitch {
 }
 
 /* Conteúdo do aviso entra linha por linha */
-html[data-efeitos="completo"] #modal.fx-abrindo > div:nth-child(2) > *:not(.nivel-anim) {
+html[data-efeitos="completo"] #modal.fx-abrindo > div:nth-child(2) > *:not(.nivel-anim):not(.rank-anim) {
   animation: entrarLinha .35s ease-out backwards;
 }
 html[data-efeitos="completo"] #modal.fx-abrindo > div:nth-child(2) > *:nth-child(1) { animation-delay: .12s; }
@@ -400,6 +400,10 @@ html[data-efeitos="completo"] #modal.fx-penalidade {
 }
 .flash-tela.vermelho {
   background: radial-gradient(circle at 50% 50%, rgba(255, 120, 130, .45), rgba(255, 60, 80, .2) 45%, transparent 80%);
+}
+/* Clarão na cor do novo rank (--cor-flash vem do efeitos.js) */
+.flash-tela.colorido {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .45), var(--cor-flash, #6fc3ff) 22%, transparent 72%);
 }
 @keyframes flash {
   0%   { opacity: 0; }
@@ -459,6 +463,17 @@ html[data-efeitos="completo"] #modal.fx-penalidade {
   background: linear-gradient(#fff, #6fc3ff);
   box-shadow: 0 0 8px #2f8cff;
 }
+/* Explosão do aviso de rank: anéis e faíscas na cor do novo rank */
+.explosao.rank .anel,
+.explosao.rank .anel.azul {
+  border-color: var(--cor-rank, #6fc3ff);
+  box-shadow: 0 0 18px var(--cor-rank, #6fc3ff), inset 0 0 14px var(--cor-rank, #6fc3ff);
+}
+.explosao.rank .faisca,
+.explosao.rank .faisca.azul {
+  background: linear-gradient(#fff, var(--cor-rank, #6fc3ff));
+  box-shadow: 0 0 8px var(--cor-rank, #6fc3ff);
+}
 @keyframes faisca {
   0%   { opacity: 1; transform: rotate(var(--ang, 0deg)) translateY(0) scaleY(1.5); }
   100% { opacity: 0; transform: rotate(var(--ang, 0deg)) translateY(var(--dist, -200px)) scaleY(.3); }
@@ -481,6 +496,332 @@ html[data-efeitos="completo"] #modal.fx-nivel .nivel-anim {
   font-weight: 600;
   letter-spacing: .1em;
   margin-top: 8px;
+}
+
+
+/* ==========================================================
+   E10. MOLDURA HUD DAS JANELAS (cantos, halo que respira, luz na borda)
+   O efeitos.js coloca um <span class="fx-moldura"> no fim de cada .janela.
+   - o próprio span desenha os 4 cantos em colchete (estáticos, todos os modos)
+   - ::before = halo de brilho; no Completo "respira" (só opacity anima)
+   - ::after  = luz que percorre a borda de vez em quando (Completo)
+   ========================================================== */
+
+/* Cores da moldura por tipo de janela (azul é o padrão) */
+.janela {
+  --cor-moldura: #9ad8ff;                         /* cantos: azul bem claro */
+  --cor-moldura-brilho: rgba(47, 140, 255, .6);   /* halo */
+}
+/* Penalidade / alertas: tudo em vermelho */
+.janela.alerta { --cor-moldura: #ff9aa4; --cor-moldura-brilho: rgba(255, 90, 106, .6); }
+/* Avisos coloridos: dourado (nível/título), verde (sucesso) e cor do rank */
+#modal.tipo-nivel   { --cor-moldura: #ffe6a6; --cor-moldura-brilho: rgba(255, 211, 106, .55); }
+#modal.tipo-sucesso { --cor-moldura: #a8ffd0; --cor-moldura-brilho: rgba(53, 224, 138, .5); }
+#modal.tipo-rank    { --cor-moldura: var(--cor-rank, #9ad8ff); --cor-moldura-brilho: var(--cor-rank-brilho, rgba(47, 140, 255, .6)); }
+
+/* Os cantos: 8 retângulos finos (2 por canto) desenhados com gradientes, sem imagem */
+.fx-moldura {
+  --t: 2px;   /* espessura do colchete */
+  --l: 16px;  /* comprimento de cada perna do colchete */
+  position: absolute;
+  inset: -3px;           /* 2px para fora da borda: o colchete "abraça" a janela */
+  pointer-events: none;  /* nunca atrapalha o toque */
+  z-index: 1;
+  background:
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) left  top    / var(--l) var(--t),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) left  top    / var(--t) var(--l),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) right top    / var(--l) var(--t),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) right top    / var(--t) var(--l),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) left  bottom / var(--l) var(--t),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) left  bottom / var(--t) var(--l),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) right bottom / var(--l) var(--t),
+    linear-gradient(var(--cor-moldura), var(--cor-moldura)) right bottom / var(--t) var(--l);
+  background-repeat: no-repeat;
+}
+
+/* Halo de brilho em volta da borda (box-shadow FIXO; quem anima é só a opacity) */
+.fx-moldura::before {
+  content: '';
+  position: absolute;
+  inset: 3px;            /* exatamente sobre a borda da janela */
+  border-radius: 6px;
+  box-shadow: 0 0 20px 1px var(--cor-moldura-brilho), inset 0 0 10px var(--cor-moldura-brilho);
+  opacity: .45;          /* Leve e Desligado: brilho reforçado, porém parado */
+}
+/* Completo: o halo "respira" devagar */
+html[data-efeitos="completo"] .fx-moldura::before {
+  animation: respirar 4.8s ease-in-out infinite alternate;
+}
+/* Alternando a fase entre janelas vizinhas, para não pulsarem todas juntas */
+html[data-efeitos="completo"] .aba > .janela:nth-child(2n) > .fx-moldura::before { animation-delay: -2.4s; }
+html[data-efeitos="completo"] .aba > .janela:nth-child(3n) > .fx-moldura::before { animation-delay: -1.2s; }
+/* Janela muito alta (histórico longo): halo parado para poupar memória do celular */
+html[data-efeitos="completo"] .janela.fx-alta > .fx-moldura::before { animation: none; }
+@keyframes respirar {
+  from { opacity: .18; }
+  to   { opacity: .9; }
+}
+
+/* Luz que percorre a borda: um traço claro passa no topo (→) e na base (←) */
+.fx-moldura::after {
+  content: '';
+  position: absolute;
+  inset: 2px;            /* em cima da linha da borda */
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent, #f2fbff, var(--cor-moldura), transparent) 0 0    / 35% 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--cor-moldura), #f2fbff, transparent) 0 100% / 35% 2px no-repeat;
+  opacity: 0;            /* parado = invisível */
+}
+/* Acontece: quando a faixa de varredura passa (a cada ~7 s numa janela), quando a
+   janela materializa e quando um aviso abre */
+html[data-efeitos="completo"] .janela.varrer > .fx-moldura::after,
+html[data-efeitos="completo"] #modal.fx-abrindo > .fx-moldura::after {
+  animation: luzBorda 1.3s ease-in-out 1;
+}
+html[data-efeitos="completo"] .janela.materializar > .fx-moldura::after {
+  animation: luzBorda 1.1s ease-in-out calc(var(--atraso, 0ms) + 380ms) 1;
+}
+@keyframes luzBorda {
+  0%   { opacity: 1; background-position: -60% 0, 160% 100%; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; background-position: 160% 0, -60% 100%; }
+}
+
+/* Entrada do painel (aba nova): cantos "travam" no lugar e o halo acende em azul */
+html[data-efeitos="completo"] .janela.materializar > .fx-moldura {
+  animation: cantosEntrada .55s cubic-bezier(.2, .8, .2, 1) calc(var(--atraso, 0ms) + 120ms) backwards;
+}
+html[data-efeitos="completo"] .janela.materializar > .fx-moldura::before {
+  animation: haloEntrada 1s ease-out var(--atraso, 0ms) backwards;
+}
+@keyframes cantosEntrada {
+  from { opacity: 0; transform: scale(1.06); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes haloEntrada {
+  0%   { opacity: 0; }
+  40%  { opacity: 1; }
+  100% { opacity: .18; } /* termina onde a "respiração" começa (sem salto) */
+}
+/* Leve: o painel só aparece com fade (o halo já é estático) */
+html[data-efeitos="leve"] .janela.materializar > .fx-moldura,
+html[data-efeitos="leve"] .janela.materializar-leve > .fx-moldura {
+  animation: surgirLeve .3s ease-out var(--atraso, 0ms) backwards;
+}
+
+/* Aviso (modal): ele rola por dentro (overflow), então a moldura fica do lado de dentro
+   da borda e sem halo externo (o próprio aviso já tem brilho forte) */
+#modal > .fx-moldura { inset: 0; }
+#modal > .fx-moldura::before { display: none; }
+#modal > .fx-moldura::after { inset: 0; }
+html[data-efeitos="completo"] #modal.fx-abrindo > .fx-moldura {
+  animation: cantosEntrada .45s cubic-bezier(.2, .8, .2, 1) .1s backwards;
+}
+
+
+/* ==========================================================
+   E11. TEXTURA DE TELA (vinheta, scanlines, granulado, aberração)
+   Duas camadas fixas por cima de tudo (menos dos efeitos temporários):
+   - body::before = vinheta escura nas bordas + scanlines (estática)
+   - body::after  = granulado gerado por SVG feTurbulence (imagem pequena,
+                    desenhada UMA vez e repetida). No Completo ela só "salta"
+                    de posição (transform em degraus), sem regenerar nada.
+   ========================================================== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 55;           /* acima do app, da barra de abas e dos avisos; abaixo da #camada-fx */
+  pointer-events: none;  /* não bloqueia nenhum toque */
+  background:
+    radial-gradient(ellipse 120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, .5) 100%),
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, .13) 0 1px, transparent 1px 3px);
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: -48px;          /* sobra nas bordas para o "salto" do granulado não mostrar falhas */
+  z-index: 56;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .88 0 0 0 0 1 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: .07;          /* bem sutil: textura, não sujeira */
+}
+/* Completo: o granulado "cintila" (5 posições por segundo, só transform) */
+html[data-efeitos="completo"] body::after {
+  animation: granular 1s steps(1) infinite;
+}
+@keyframes granular {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-31px, 17px); }
+  40%  { transform: translate(23px, -29px); }
+  60%  { transform: translate(-13px, -37px); }
+  80%  { transform: translate(37px, 11px); }
+}
+
+/* Aberração cromática leve nos títulos (sombras vermelha/ciano deslocadas < 1px):
+   dá cara de projeção de luz sem perder a leitura */
+.janela-titulo,
+#topo .logo {
+  text-shadow: 0 0 8px var(--brilho), .8px 0 rgba(255, 70, 110, .45), -.8px 0 rgba(70, 225, 255, .45);
+}
+.janela.alerta .janela-titulo {
+  text-shadow: 0 0 8px rgba(255, 90, 106, .6), .8px 0 rgba(255, 190, 90, .35), -.8px 0 rgba(70, 225, 255, .35);
+}
+
+
+/* ==========================================================
+   E12. VALORES EM DESTAQUE (pulso, clarão, rank, +XP, sequência)
+   ========================================================== */
+
+/* Números e letras animáveis viram inline-block (transform não funciona em inline).
+   :where() tem especificidade zero: quem já é "display:block" continua block. */
+:where([data-contar], [data-fx-rank], [data-fx-de]) { display: inline-block; }
+
+/* Pulso quando um valor SOBE (escala + brilho) */
+.fx-mudou:not(.nivel-anim):not(.rank-anim) {
+  animation: valorMudou .9s cubic-bezier(.2, 1.5, .4, 1);
+}
+@keyframes valorMudou {
+  0%   { transform: scale(1);    filter: brightness(1); }
+  30%  { transform: scale(1.22); filter: brightness(1.9); }
+  100% { transform: scale(1);    filter: brightness(1); }
+}
+/* Clarão radial por cima do número (::after, só opacity e transform) */
+.fx-acende { position: relative; }
+.fx-acende::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.2em;
+  height: 3.2em;
+  margin: -1.6em 0 0 -1.6em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .7), var(--cor-acende, rgba(111, 195, 255, .45)) 45%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: acender 1s ease-out forwards;
+}
+/* Nível e sequência acendem em dourado/laranja */
+.nivel-anim.fx-acende, .valor-nivel.fx-acende { --cor-acende: rgba(255, 211, 106, .5); }
+.valor-seq.fx-acende { --cor-acende: rgba(255, 150, 60, .5); }
+@keyframes acender {
+  0%   { opacity: 0; transform: scale(.4); }
+  20%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+/* A caixa em volta do valor (Nível, Rank, Sequência, atributo) acende a borda */
+.caixa-valor, .atributo { position: relative; }
+.fx-caixa-mudou::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid #cfeaff;
+  box-shadow: 0 0 16px var(--brilho), inset 0 0 16px var(--brilho);
+  pointer-events: none;
+  opacity: 0;
+  animation: clarao 1.2s ease-out;
+}
+
+/* Rank mudou: a letra entra de novo "carimbada", grande e brilhante */
+.fx-rank-mudou {
+  animation: rankMudou 1.1s cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes rankMudou {
+  0%   { opacity: 0; transform: scale(2.4) rotate(-10deg); filter: brightness(2.6) blur(3px); }
+  55%  { opacity: 1; transform: scale(.92) rotate(0); filter: brightness(1.7) blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* "+N XP" que sobe e some perto da barra (criado na #camada-fx pelo efeitos.js) */
+.xp-flutuante {
+  position: absolute;
+  font-family: var(--fonte-sistema);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  color: #ffe7a3;
+  text-shadow: 0 0 8px rgba(255, 211, 106, .9), 0 0 2px #000;
+  opacity: 0;
+  transform: translate(-50%, 0);
+  animation: xpSobe 1.6s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+@keyframes xpSobe {
+  0%   { opacity: 0; transform: translate(-50%, 8px) scale(.8); }
+  15%  { opacity: 1; transform: translate(-50%, -2px) scale(1.12); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -38px) scale(1); }
+}
+
+/* Barra de XP "estourando" no instante em que enche (subiu de nível) */
+.barra.fx-barra-estouro { position: relative; }
+.barra.fx-barra-estouro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .9), rgba(255, 255, 255, .15));
+  pointer-events: none;
+  opacity: 0;
+  animation: clarao .6s ease-out;
+}
+
+/* Ícone de chama da sequência: acende quando a sequência sobe */
+.fx-caixa-mudou .icone-chama,
+.fx-acende .icone-chama,
+.linha-seq.fx-acende-linha .icone-chama {
+  animation: chamaAcende 1s ease-out;
+}
+@keyframes chamaAcende {
+  0%   { transform: scale(1);   filter: drop-shadow(0 0 0 transparent); }
+  35%  { transform: scale(1.6) translateY(-2px); filter: drop-shadow(0 0 8px #ff9a3c) brightness(1.6); }
+  100% { transform: scale(1);   filter: drop-shadow(0 0 3px rgba(255, 154, 60, .6)); }
+}
+/* Completo: com sequência ativa a chama tremula de leve (um ícone só, barato) */
+html[data-efeitos="completo"] .icone-chama.acesa {
+  animation: chamaViva 2.2s ease-in-out infinite;
+}
+@keyframes chamaViva {
+  0%, 100% { transform: scale(1) rotate(0); opacity: 1; }
+  30%      { transform: scale(1.08, .94) rotate(-3deg); opacity: .85; }
+  60%      { transform: scale(.96, 1.06) rotate(2deg); opacity: 1; }
+}
+
+
+/* ==========================================================
+   E13. AVISO DE RANK ELEVADO (letra gigante na cor do rank)
+   ========================================================== */
+/* Completo: a letra cai girando e desfocada, "trava" e segue pulsando */
+html[data-efeitos="completo"] #modal.fx-rank .rank-anim {
+  animation: rankEntrada .9s cubic-bezier(.2, 1.4, .4, 1) .15s backwards, pulsar 1.6s ease-in-out 1.05s infinite;
+}
+@keyframes rankEntrada {
+  0%   { opacity: 0; transform: scale(3) rotate(-14deg); filter: blur(8px) brightness(2.5); }
+  60%  { opacity: 1; transform: scale(.9) rotate(0); filter: blur(0) brightness(1.6); }
+  100% { opacity: 1; transform: scale(1); filter: none; }
+}
+/* Leve: só aparece com fade */
+html[data-efeitos="leve"] #modal.tipo-rank .rank-anim {
+  animation: surgirLeve .4s ease-out backwards;
+}
+
+
+/* ==========================================================
+   E14. "REDUZIR MOVIMENTO" DO SISTEMA
+   Para quem pediu menos movimento no celular, os laços infinitos
+   decorativos ficam parados mesmo no modo Completo.
+   ========================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html[data-efeitos="completo"] .fx-moldura::before,
+  html[data-efeitos="completo"] body::after,
+  html[data-efeitos="completo"] .icone-chama.acesa,
+  html[data-efeitos="completo"] .barra-preench::after {
+    animation: none;
+  }
 }
 
 

@@ -464,11 +464,13 @@
 
   // Últimos valores vistos (para animar do valor antigo ao novo)
   const memoriaNumeros = new Map(); // chave data-contar -> número
-  const memoriaBarras = new Map();  // chave data-fx-barra -> porcentagem
+  const memoriaBarras = new Map();  // chave data-fx-barra -> { pct, nivel, xp }
   const memoriaItens = new Map();   // chave data-fx-item -> estava feito?
+  const memoriaRanks = new Map();   // chave data-fx-rank -> letra do rank
 
-  // Faz um número "rolar" do valor antigo até o novo
-  function contar(el, de, ate) {
+  // Faz um número "rolar" do valor antigo até o novo.
+  // "aoTerminar" (opcional) é chamado quando a contagem chega ao valor final.
+  function contar(el, de, ate, aoTerminar) {
     const duracao = Math.min(1100, 400 + Math.abs(ate - de) * 6);
     const inicio = performance.now();
     el.classList.add('contando');
@@ -479,9 +481,36 @@
       const suave = 1 - Math.pow(1 - t, 3); // desacelera no final
       el.textContent = String(Math.round(de + (ate - de) * suave));
       if (t < 1) requestAnimationFrame(passo);
-      else el.classList.remove('contando');
+      else {
+        el.classList.remove('contando');
+        if (aoTerminar) aoTerminar();
+      }
     };
     requestAnimationFrame(passo);
+  }
+
+  // Coloca uma classe temporária num elemento (reinicia a animação se já estiver lá)
+  function classeTemporaria(el, classe, duracao) {
+    if (!el) return;
+    el.classList.remove(classe);
+    void el.offsetWidth; // força o navegador a "ver" a remoção (para a animação recomeçar)
+    el.classList.add(classe);
+    setTimeout(() => el.classList.remove(classe), duracao);
+  }
+
+  // Destaque momentâneo de um valor que acabou de SUBIR:
+  //  - "fx-mudou": pulso de escala + brilho no próprio número
+  //  - "fx-acende": clarão radial por cima do número (mais forte no nível)
+  //  - a caixa em volta (Nível, Sequência, atributo...) acende a borda
+  function destacarValor(el) {
+    if (!ligado() || !el || !el.isConnected) return;
+    classeTemporaria(el, 'fx-mudou', 1000);
+    classeTemporaria(el, 'fx-acende', 1100);
+    const caixa = el.closest('.caixa-valor, .atributo');
+    if (caixa) classeTemporaria(caixa, 'fx-caixa-mudou', 1300);
+    // Linha de sequência dentro de um aviso: só a chama acende (sem caixa)
+    const linha = el.closest('.linha-seq');
+    if (linha) classeTemporaria(linha, 'fx-acende-linha', 1100);
   }
 
   // Procura os números marcados com data-contar e anima os que mudaram
@@ -491,22 +520,94 @@
       const alvo = parseInt(el.textContent, 10);
       if (!Number.isFinite(alvo)) return;
       // Primeira vez: conta a partir do zero (efeito de "sistema inicializando")
-      const antes = memoriaNumeros.has(chave) ? memoriaNumeros.get(chave) : 0;
+      const jaVisto = memoriaNumeros.has(chave);
+      const antes = jaVisto ? memoriaNumeros.get(chave) : 0;
       memoriaNumeros.set(chave, alvo);
-      if (antes !== alvo && ligado()) contar(el, antes, alvo);
+      if (antes === alvo || !ligado()) return;
+      // Só destaca quando o valor SUBIU de verdade (não na contagem inicial do zero)
+      const subiu = jaVisto && alvo > antes && el.dataset.fxDestaque !== 'nao';
+      contar(el, antes, alvo, subiu ? () => destacarValor(el) : null);
     });
+  }
+
+  // Rank (letra): quando muda, a letra "carimba" de novo com brilho na cor do rank
+  function animarRanks(raiz) {
+    raiz.querySelectorAll('[data-fx-rank]').forEach(el => {
+      const chave = el.dataset.fxRank;
+      const letra = el.textContent.trim();
+      const antes = memoriaRanks.get(chave);
+      memoriaRanks.set(chave, letra);
+      if (antes === undefined || antes === letra || !ligado()) return;
+      classeTemporaria(el, 'fx-rank-mudou', 1300);
+      const caixa = el.closest('.caixa-valor');
+      if (caixa) classeTemporaria(caixa, 'fx-caixa-mudou', 1300);
+    });
+  }
+
+  // "+N XP" flutuante que sobe e some perto da barra de XP
+  function xpFlutuante(barra, qtd, pct) {
+    const trilho = barra.parentElement || barra;
+    const r = trilho.getBoundingClientRect();
+    // Só mostra se a barra estiver visível na tela
+    if (r.width < 1 || r.bottom < 0 || r.top > window.innerHeight) return false;
+    // Fica acima da ponta da barra (sem encostar nas bordas da tela)
+    const x = limitar(r.left + r.width * (pct / 100), 44, window.innerWidth - 44);
+    const el = temporario(pegarCamadaFx(), 'xp-flutuante', 1700, { left: x + 'px', top: (r.top - 22) + 'px' });
+    el.textContent = '+' + qtd + ' XP';
+    return true;
+  }
+
+  // Barra de XP que passou de nível: enche até o fim, "estoura", zera e enche o resto.
+  // Durante a animação a barra fica com largura 100% e o tamanho real vem do scaleX
+  // (assim só "transform" é animado); no fim volta para a largura correta.
+  function animarVoltaNivel(el, de, para) {
+    if (typeof el.animate !== 'function') return false; // navegador sem Web Animations: usa o caminho simples
+    const larguraFinal = el.style.width;
+    const trilho = el.parentElement;
+    const duracao = 1500;
+    el.style.transition = 'none';
+    el.style.transformOrigin = 'left center';
+    el.style.width = '100%';
+    const anim = el.animate([
+      { transform: `scaleX(${de / 100})`, easing: 'cubic-bezier(.45,0,.55,1)' }, // enche até o fim
+      { transform: 'scaleX(1)', offset: 0.45 },                                   // cheia
+      { transform: 'scaleX(0)', offset: 0.47, easing: 'cubic-bezier(.2,.8,.2,1)' }, // reinicia
+      { transform: `scaleX(${para / 100})` }                                      // enche o resto
+    ], { duration: duracao });
+    // Clarão na barra no instante em que ela enche (subida de nível)
+    setTimeout(() => { if (trilho && trilho.isConnected) classeTemporaria(trilho, 'fx-barra-estouro', 700); }, duracao * 0.45);
+    // Ao terminar (ou se for cancelada), volta ao estado normal sem "pulo" visual
+    const finalizar = () => { el.style.width = larguraFinal; el.style.transform = ''; };
+    anim.onfinish = finalizar;
+    anim.oncancel = finalizar;
+    return true;
   }
 
   // Anima as barras que mudaram usando só transform (técnica FLIP):
   // a barra já nasce no tamanho final e é "encolhida" para o tamanho antigo, depois cresce.
   function animarBarras(raiz) {
     const animar = [];
-    raiz.querySelectorAll('[data-fx-barra]').forEach(el => {
+    let flutuanteMostrado = false;
+    // De trás para frente: a barra da aba Status (mais abaixo no HTML) tem prioridade sobre a do topo
+    [...raiz.querySelectorAll('[data-fx-barra]')].reverse().forEach(el => {
       const chave = el.dataset.fxBarra;
       const novo = parseFloat(el.style.width) || 0;
-      const antigo = memoriaBarras.has(chave) ? memoriaBarras.get(chave) : 0;
-      memoriaBarras.set(chave, novo);
-      if (!ligado() || novo <= 0 || Math.abs(novo - antigo) < 0.5) return;
+      // Nível e XP total são opcionais (só as barras de XP têm)
+      const nivel = parseInt(el.dataset.fxNivel, 10);
+      const xp = parseInt(el.dataset.fxXp, 10);
+      const mem = memoriaBarras.get(chave);
+      const antigo = mem ? mem.pct : 0;
+      memoriaBarras.set(chave, { pct: novo, nivel, xp });
+      if (!ligado()) return;
+      // XP ganho desde a última vez: "+N XP" flutuante (um só por vez na tela)
+      if (mem && Number.isFinite(xp) && Number.isFinite(mem.xp) && xp > mem.xp && !flutuanteMostrado) {
+        flutuanteMostrado = xpFlutuante(el, xp - mem.xp, novo);
+      }
+      // Passou de nível: animação especial de "volta" na barra
+      if (mem && Number.isFinite(nivel) && Number.isFinite(mem.nivel) && nivel > mem.nivel) {
+        if (animarVoltaNivel(el, antigo, novo)) return;
+      }
+      if (novo <= 0 || Math.abs(novo - antigo) < 0.5) return;
       // Se diminuiu (ex.: subiu de nível e a barra zerou), enche a partir do zero
       const escalaInicial = novo < antigo ? 0 : antigo / novo;
       animar.push([el, escalaInicial]);
@@ -520,9 +621,9 @@
     }
     // 2) Uma única leitura de layout para o navegador registrar o estado inicial
     void raiz.offsetWidth;
-    // 3) Liga a transição e deixa crescer até o tamanho real
+    // 3) Liga a transição e deixa crescer até o tamanho real (easing que desacelera no final)
     for (const [el] of animar) {
-      el.style.transition = 'transform .8s cubic-bezier(.2,.8,.2,1)';
+      el.style.transition = 'transform .9s cubic-bezier(.2,.8,.2,1)';
       el.style.transform = 'scaleX(1)';
     }
   }
@@ -536,6 +637,37 @@
       memoriaItens.set(chave, feito);
       if (antes === false && feito && ligado()) el.classList.add('recem-concluido');
     });
+  }
+
+  // Moldura HUD: cada janela ganha um <span class="fx-moldura"> (no FIM, para não
+  // mudar a ordem dos filhos que o CSS usa). Ele desenha os 4 cantos em colchete,
+  // o halo que "respira" (::before) e a luz que percorre a borda (::after).
+  // Vale em todos os modos (os cantos são estáticos); só as animações dependem do modo.
+  function garantirMolduras() {
+    document.querySelectorAll('.janela').forEach(j => {
+      let m = j.lastElementChild;
+      if (!m || !m.classList.contains('fx-moldura')) {
+        m = j.querySelector(':scope > .fx-moldura');
+        // A moldura existe mas não está no fim (ex.: algo foi adicionado depois): move para o fim
+        if (m) j.appendChild(m);
+        else {
+          m = document.createElement('span');
+          m.className = 'fx-moldura';
+          m.setAttribute('aria-hidden', 'true');
+          j.appendChild(m);
+        }
+      }
+    });
+    // Janelas muito altas (histórico longo) não "respiram": a camada do halo ficaria enorme
+    document.querySelectorAll('.aba:not([hidden]) > .janela').forEach(j => {
+      j.classList.toggle('fx-alta', j.offsetHeight > 1400);
+    });
+  }
+
+  // O aviso está aberto na tela? (os destaques de valores esperam ele fechar)
+  function avisoVisivel() {
+    const o = document.getElementById('overlay');
+    return !!o && !o.classList.contains('oculto');
   }
 
 
@@ -606,21 +738,25 @@
     }, intervalo);
   }
 
-  // Clarão de tela inteira (dourado ou vermelho)
-  function clarao(vermelho) {
-    temporario(pegarCamadaFx(), 'flash-tela' + (vermelho ? ' vermelho' : ''), 800);
+  // Clarão de tela inteira (dourado, vermelho ou na cor do rank)
+  // "cor" (opcional) = cor CSS do clarão de rank
+  function clarao(vermelho, cor) {
+    const classe = 'flash-tela' + (vermelho ? ' vermelho' : '') + (cor ? ' colorido' : '');
+    temporario(pegarCamadaFx(), classe, 800, cor ? { '--cor-flash': cor } : null);
   }
 
-  // Explosão de anéis e faíscas atrás da janela de subida de nível
-  function explosaoNivel() {
+  // Explosão de anéis e faíscas atrás da janela de subida de nível.
+  // corRank (opcional): versão do aviso de rank, com anéis e faíscas na cor do novo rank.
+  function explosaoNivel(corRank) {
     const overlay = document.getElementById('overlay');
     const modal = document.getElementById('modal');
     if (!overlay || !modal) return;
     limparExplosao();
     const caixa = document.createElement('div');
-    caixa.className = 'explosao';
+    caixa.className = 'explosao' + (corRank ? ' rank' : '');
     caixa.setAttribute('aria-hidden', 'true');
-    // Anéis em sequência (dourado, azul, dourado)
+    if (corRank) caixa.style.setProperty('--cor-rank', corRank);
+    // Anéis em sequência (dourado, azul, dourado) — no rank, todos na cor do rank
     [['', '0s', 7], ['azul', '.15s', 9], ['', '.35s', 11]].forEach(([cor, atraso, escala]) => {
       const a = document.createElement('div');
       a.className = 'anel ' + cor;
@@ -628,8 +764,8 @@
       a.style.setProperty('--escala', escala);
       caixa.appendChild(a);
     });
-    // Faíscas em todas as direções (menos no celular)
-    const qtd = ehCelular ? 22 : 34;
+    // Faíscas em todas as direções (menos no celular e menos no aviso de rank)
+    const qtd = corRank ? (ehCelular ? 14 : 20) : (ehCelular ? 22 : 34);
     for (let i = 0; i < qtd; i++) {
       const f = document.createElement('div');
       f.className = 'faisca' + (i % 3 === 0 ? ' azul' : '');
@@ -658,22 +794,42 @@
     const titulo = String((aviso && aviso.titulo) || '');
     const ehPenalidade = tipo === 'alerta' && titulo.includes('PENALIDADE');
     const ehNivel = tipo === 'nivel' && !!modal.querySelector('.nivel-anim');
+    const ehRank = tipo === 'rank' && !!modal.querySelector('.rank-anim');
+    // Cor do novo rank (vem da variável --cor-rank que o index.html coloca no aviso)
+    const corRank = ehRank ? getComputedStyle(modal).getPropertyValue('--cor-rank').trim() : '';
     // Limpa classes de um aviso anterior
-    modal.classList.remove('fx-abrindo', 'fx-penalidade', 'fx-nivel');
+    modal.classList.remove('fx-abrindo', 'fx-penalidade', 'fx-nivel', 'fx-rank');
     if (completo()) {
       // Reinicia as animações de abertura (força o navegador a "ver" a remoção)
       void modal.offsetWidth;
       modal.classList.add('fx-abrindo');
       if (ehPenalidade) modal.classList.add('fx-penalidade');
       if (ehNivel) modal.classList.add('fx-nivel');
+      if (ehRank) modal.classList.add('fx-rank');
       const t = modal.querySelector('.janela-titulo');
       if (t) digitarTitulo(t);
     }
+    // Números que "contam" dentro do aviso (nível novo, sequência): data-fx-de = valor antigo
+    modal.querySelectorAll('[data-fx-de]').forEach(el => {
+      const de = parseInt(el.dataset.fxDe, 10);
+      const ate = parseInt(el.textContent, 10);
+      if (!Number.isFinite(de) || !Number.isFinite(ate) || de === ate) return;
+      el.textContent = String(de);
+      // Pequena espera: o número começa a contar depois que a janela surgiu
+      setTimeout(() => {
+        if (!el.isConnected) return; // o aviso já fechou
+        contar(el, de, ate, () => destacarValor(el));
+      }, completo() ? 320 : 120);
+    });
     // Clarões e explosão (no Leve: só o clarão)
     if (ehPenalidade) clarao(true);
     if (ehNivel) {
       clarao(false);
       if (completo()) explosaoNivel();
+    }
+    if (ehRank) {
+      clarao(false, corRank || null);
+      if (completo()) explosaoNivel(corRank || '#6fc3ff');
     }
   }
 
@@ -771,12 +927,24 @@
       else if (completo()) ligarFundo();
     });
 
-    // Qualquer mudança no conteúdo invalida a lista de janelas visíveis
-    const observador = new MutationObserver(() => { janelasCache = null; });
+    // Qualquer mudança no conteúdo invalida a lista de janelas visíveis e garante
+    // que toda janela nova (inclusive as desenhadas fora do renderizar) tenha a moldura HUD.
+    // O observador roda antes da tela ser pintada, então a janela nunca aparece sem os cantos.
+    const observador = new MutationObserver(registros => {
+      janelasCache = null;
+      // Só procura molduras se algum elemento foi ADICIONADO (evita trabalho à toa)
+      if (registros.some(r => r.addedNodes.length)) {
+        try { garantirMolduras(); } catch (erro) { console.error('Efeito visual falhou: molduras', erro); }
+      }
+    });
     const main = document.querySelector('main');
     const overlay = document.getElementById('overlay');
+    const modal = document.getElementById('modal');
     if (main) observador.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     if (overlay) observador.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    // Conteúdo do aviso é trocado a cada aviso novo
+    if (modal) observador.observe(modal, { childList: true });
+    garantirMolduras();
 
     // Glitch de "sistema ligando" no logotipo
     const logo = document.querySelector('#topo .logo');
@@ -786,13 +954,31 @@
     }
   }
 
-  // Chamado pelo index.html depois de cada renderização
+  // Chamado pelo index.html depois de cada renderização.
+  // Os destaques (contagem, barras, rank, "+XP") rodam numa microtarefa, isto é, logo
+  // depois do código do clique terminar e ANTES de a tela ser pintada. Assim dá para
+  // saber se um aviso abriu (ex.: [NÍVEL AUMENTOU]): se abriu, os destaques esperam.
+  // Ao fechar o último aviso o app redesenha a tela e aí as animações acontecem à vista.
+  let destaquesAgendados = false;
   function aposRender() {
-    const raiz = document.querySelector('main');
-    if (!raiz) return;
-    animarContadores(raiz);
-    animarBarras(raiz);
-    animarItens(raiz);
+    garantirMolduras();
+    if (destaquesAgendados) return;
+    destaquesAgendados = true;
+    Promise.resolve().then(() => {
+      destaquesAgendados = false;
+      try {
+        if (avisoVisivel()) return; // aviso na frente: guarda os valores antigos e espera
+        // #app inclui o cabeçalho (nível, rank e barra de XP do topo) e as abas
+        const raiz = document.getElementById('app') || document.querySelector('main');
+        if (!raiz) return;
+        animarContadores(raiz);
+        animarRanks(raiz);
+        animarBarras(raiz);
+        animarItens(raiz);
+      } catch (erro) {
+        console.error('Efeito visual falhou: aposRender', erro);
+      }
+    });
   }
 
   // Chamado pelo index.html depois de trocar de aba

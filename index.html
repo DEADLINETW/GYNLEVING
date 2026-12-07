@@ -68,6 +68,15 @@
   --ok: #35e08a;               /* verde de sucesso */
   --alerta: #ff5a6a;           /* vermelho de alerta/penalidade */
   --ouro: #ffd36a;             /* dourado de destaque */
+  /* Cor própria de cada rank (E cinza-azulado ... S vermelho intenso com brilho dourado) */
+  --rank-E: #9fb0c8;
+  --rank-D: #35e08a;
+  --rank-C: #4aa8ff;
+  --rank-B: #b880ff;
+  --rank-A: #ffc53d;
+  --rank-S: #ff4f5e;
+  --cor-seq: #ffab4a;          /* laranja-chama da sequência */
+  --cor-nivel: #d4efff;        /* branco-azulado do número do nível */
   /* Fonte "de sistema" (títulos, números, siglas) e fonte de texto (corpo), com reservas */
   --fonte-sistema: 'Orbitron', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --fonte-texto: 'Rajdhani', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
@@ -111,6 +120,12 @@ body {
   font-size: 17px;
 }
 #topo .sub { color: var(--suave); font-size: 15px; font-weight: 600; margin-top: 4px; }
+/* Nível e rank no topo: números em Orbitron com brilho próprio */
+#topo .sub b { font-family: var(--fonte-sistema); font-weight: 800; font-size: 14px; }
+#topo .topo-nivel { color: var(--cor-nivel); text-shadow: 0 0 8px var(--brilho); font-variant-numeric: tabular-nums; }
+#topo .sub b[class*="rank-"] { text-shadow: 0 0 8px currentColor; }
+/* Barra fina de XP no topo (aparece em todas as abas, para ver o XP subir) */
+.barra.barra-topo { height: 5px; max-width: 220px; margin: 7px auto 0; border-radius: 3px; }
 
 /* ==========================================================
    3. JANELAS DO SISTEMA (caixas com borda azul brilhante)
@@ -119,7 +134,8 @@ body {
   background: linear-gradient(180deg, rgba(14,24,48,.95), var(--janela));
   border: 1px solid var(--borda);
   border-radius: 6px;
-  box-shadow: 0 0 14px var(--brilho), inset 0 0 18px rgba(47,140,255,.12);
+  /* Borda mais marcante: anel fino colado + brilho externo + brilho interno */
+  box-shadow: 0 0 0 1px rgba(47,140,255,.18), 0 0 16px var(--brilho), inset 0 0 20px rgba(47,140,255,.14);
   padding: 14px;
   margin: 14px 0;
   position: relative;
@@ -242,13 +258,35 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .valor-grande { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 800; display: block; text-shadow: 0 0 10px var(--brilho); }
 .linha-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .linha-nome strong { font-size: 22px; }
-/* Cores de cada rank */
-.rank-E { color: #9aa7b8; }
-.rank-D { color: #35e08a; }
-.rank-C { color: #2f8cff; }
-.rank-B { color: #b07cff; }
-.rank-A { color: #ff9a3c; }
-.rank-S { color: var(--ouro); }
+/* Cores de cada rank (texto) */
+.rank-E { color: var(--rank-E); }
+.rank-D { color: var(--rank-D); }
+.rank-C { color: var(--rank-C); }
+.rank-B { color: var(--rank-B); }
+.rank-A { color: var(--rank-A); }
+.rank-S { color: var(--rank-S); }
+/* Valor grande de rank: brilho na própria cor; o S ganha uma aura dourada extra */
+.valor-grande[class*="rank-"] { text-shadow: 0 0 10px currentColor, 0 0 22px var(--brilho); }
+.valor-grande.rank-S { text-shadow: 0 0 10px currentColor, 0 0 24px rgba(255,211,106,.85); }
+/* Tema de rank (só define a cor, sem pintar o texto): usado no aviso [RANK ELEVADO] */
+.tema-rank-E { --cor-rank: var(--rank-E); --cor-rank-brilho: rgba(159,176,200,.5); }
+.tema-rank-D { --cor-rank: var(--rank-D); --cor-rank-brilho: rgba(53,224,138,.5); }
+.tema-rank-C { --cor-rank: var(--rank-C); --cor-rank-brilho: rgba(74,168,255,.55); }
+.tema-rank-B { --cor-rank: var(--rank-B); --cor-rank-brilho: rgba(184,128,255,.55); }
+.tema-rank-A { --cor-rank: var(--rank-A); --cor-rank-brilho: rgba(255,197,61,.55); }
+.tema-rank-S { --cor-rank: var(--rank-S); --cor-rank-brilho: rgba(255,79,94,.6); }
+/* Número do nível: branco-azulado com brilho forte */
+.valor-grande.valor-nivel { color: var(--cor-nivel); text-shadow: 0 0 10px var(--borda), 0 0 24px var(--brilho); }
+/* Sequência: laranja-chama com brilho quente */
+.valor-grande.valor-seq { color: var(--cor-seq); text-shadow: 0 0 10px rgba(255,154,60,.7), 0 0 22px rgba(255,120,40,.35); }
+/* Ícone de chama (SVG) ao lado do rótulo da sequência */
+.icone-chama { width: 15px; height: 15px; vertical-align: -2px; margin-right: 3px; color: var(--cor-seq); filter: drop-shadow(0 0 3px rgba(255,154,60,.6)); }
+.icone-chama:not(.acesa) { color: var(--suave); filter: none; opacity: .7; } /* sequência 0: chama apagada */
+/* Linha "Sequência" dentro do aviso de missão concluída */
+.linha-seq { font-size: 18px; }
+.linha-seq b { font-family: var(--fonte-sistema); color: var(--cor-seq); text-shadow: 0 0 8px rgba(255,154,60,.7); font-size: 20px; }
+/* Números do XP no rótulo da barra */
+.xp-num { font-family: var(--fonte-sistema); color: #cfe8ff; letter-spacing: .02em; text-shadow: 0 0 6px var(--brilho); }
 /* Barra de progresso (XP e missão) */
 .barra { height: 12px; background: #0b1630; border: 1px solid #1d3a66; border-radius: 6px; overflow: hidden; margin: 6px 0; }
 .barra-preench { height: 100%; background: linear-gradient(90deg, #1b6cff, #6fc3ff); box-shadow: 0 0 10px var(--brilho); transition: width .4s; }
@@ -256,7 +294,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 /* Grade de atributos */
 .atributos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .atributo { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; }
-.atributo b { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 22px; letter-spacing: .04em; color: var(--borda); }
+.atributo b { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 22px; letter-spacing: .04em; color: #7cc4ff; text-shadow: 0 0 8px var(--brilho); }
 .atributo small { display: block; color: var(--suave); font-size: 14px; }
 /* Lista de títulos */
 .titulo-item { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 16px; }
@@ -352,6 +390,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 }
 /* Número gigante da subida de nível */
 .nivel-anim {
+  display: block; /* explícito: o efeitos.css torna números animáveis inline-block */
   text-align: center;
   font-family: var(--fonte-sistema);
   font-variant-numeric: tabular-nums;
@@ -369,6 +408,22 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 #modal.tipo-nivel .janela-titulo { color: var(--ouro); }
 #modal.tipo-sucesso { border-color: var(--ok); box-shadow: 0 0 20px rgba(53,224,138,.5); }
 #modal.tipo-sucesso .janela-titulo { color: var(--ok); }
+/* Aviso de rank: borda, brilho e título na cor do novo rank (--cor-rank vem de .tema-rank-X) */
+#modal.tipo-rank { border-color: var(--cor-rank); box-shadow: 0 0 26px var(--cor-rank-brilho), inset 0 0 20px var(--cor-rank-brilho); }
+#modal.tipo-rank .janela-titulo { color: var(--cor-rank); }
+/* Letra gigante do novo rank */
+.rank-anim {
+  display: block;
+  text-align: center;
+  font-family: var(--fonte-sistema);
+  font-size: 92px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: 0 0 18px currentColor, 0 0 44px var(--cor-rank-brilho, var(--brilho));
+}
+.rank-anim.rank-S { text-shadow: 0 0 18px currentColor, 0 0 44px rgba(255,211,106,.9); }
+/* Linha "E → D" do aviso de rank */
+.rank-troca { text-align: center; font-family: var(--fonte-sistema); font-weight: 800; font-size: 20px; letter-spacing: .1em; }
 
 /* ==========================================================
    13. ITENS CONCLUÍDOS E OPÇÕES DE EFEITOS
@@ -632,6 +687,12 @@ function esc(texto) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+// Ícone de chama (SVG desenhado aqui, sem arquivo) usado ao lado da sequência.
+// acesa = true pinta em laranja com brilho; false = chama apagada (sequência 0).
+function ICONE_CHAMA(acesa) {
+  return `<svg class="icone-chama${acesa ? ' acesa' : ''}" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21.5c-4 0-6.8-2.7-6.8-6.4 0-3.5 2.5-5.6 3.7-8.8.4 2.1 1.5 3.4 2.8 3.9.2-3.2 1.4-6 3.8-7.7-.4 3.4 3.5 5.9 3.5 10.9 0 4.9-2.9 8.1-7 8.1z"/><path d="M12 21.5c-1.7 0-2.9-1.2-2.9-2.8 0-1.7 1.4-2.6 2.1-4.2 1 1.3 3.6 2.1 3.6 4.3 0 1.6-1.1 2.7-2.8 2.7z"/></svg>`;
 }
 
 // Gera um id curto e único o suficiente para registros locais
@@ -908,15 +969,27 @@ function ganharXp(qtd) {
   if (depois.nivel > antes.nivel) {
     const rankAntes = rankDoNivel(antes.nivel);
     const rankDepois = rankDoNivel(depois.nivel);
+    // 1) Aviso de nível: o número grande "conta" do nível antigo até o novo (data-fx-de)
     mostrarAviso({
       titulo: '[NÍVEL AUMENTOU]',
       tipo: 'nivel',
-      html: `<div class="nivel-anim">${depois.nivel}</div>
+      html: `<div class="nivel-anim" data-fx-de="${antes.nivel}">${depois.nivel}</div>
              <p class="voz ouro" style="text-align:center">Nível ${antes.nivel} → ${depois.nivel}</p>
-             ${rankDepois !== rankAntes ? `<p class="voz ouro" style="text-align:center">[RANK ELEVADO] ${rankAntes} → ${rankDepois}</p>` : ''}
              <p class="suave" style="text-align:center">Próximo nível: ${depois.xpNecessario} XP</p>`,
       botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
     });
+    // 2) Se o rank mudou, um aviso próprio entra logo DEPOIS do de nível (fila de avisos)
+    if (rankDepois !== rankAntes) {
+      mostrarAviso({
+        titulo: '[RANK ELEVADO]',
+        tipo: 'rank',
+        classe: `tema-rank-${rankDepois}`, // define --cor-rank do aviso
+        html: `<div class="rank-anim rank-${rankDepois}">${rankDepois}</div>
+               <p class="rank-troca"><span class="rank-${rankAntes}">${rankAntes}</span> <span class="suave">→</span> <span class="rank-${rankDepois}">${rankDepois}</span></p>
+               <p class="suave" style="text-align:center">O sistema reconhece sua evolução.</p>`,
+        botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
+      });
+    }
     vibrar([80, 60, 160]);
   }
 }
@@ -1033,7 +1106,7 @@ function verificarMissao() {
     titulo: '[MISSÃO DIÁRIA CONCLUÍDA]',
     tipo: 'sucesso',
     html: `<p class="voz ok">Recompensa: +${BONUS_MISSAO} XP</p>
-           <p>Sequência atual: <b>${estado.streak}</b> dia(s).</p>
+           <p class="linha-seq">${ICONE_CHAMA(true)}Sequência atual: <b data-fx-de="${estado.streak - 1}">${estado.streak}</b> dia(s).</p>
            <p class="suave">Bom trabalho. Descanse bem e hidrate-se.</p>`
   });
   ganharXp(BONUS_MISSAO);
@@ -1082,9 +1155,10 @@ const filaAvisos = [];
 let avisoAberto = false;
 
 // Enfileira um aviso; retorna uma Promise com o valor do botão clicado
-function mostrarAviso({ titulo, html, tipo = 'normal', botoes = [{ texto: 'OK', valor: true, classe: 'primario' }] }) {
+// "classe" (opcional) = classe extra da janela do aviso (ex.: tema-rank-C para a cor do rank)
+function mostrarAviso({ titulo, html, tipo = 'normal', classe = '', botoes = [{ texto: 'OK', valor: true, classe: 'primario' }] }) {
   return new Promise(resolver => {
-    filaAvisos.push({ titulo, html, tipo, botoes, resolver });
+    filaAvisos.push({ titulo, html, tipo, classe, botoes, resolver });
     proximoAviso();
   });
 }
@@ -1097,7 +1171,7 @@ function proximoAviso() {
   const overlay = document.getElementById('overlay');
   const modal = document.getElementById('modal');
   // Classe de cor conforme o tipo (alerta = vermelho, nivel = dourado, sucesso = verde)
-  modal.className = 'janela' + (aviso.tipo === 'alerta' ? ' alerta' : '') + ` tipo-${aviso.tipo}`;
+  modal.className = 'janela' + (aviso.tipo === 'alerta' ? ' alerta' : '') + ` tipo-${aviso.tipo}` + (aviso.classe ? ` ${aviso.classe}` : '');
   modal.innerHTML = `<div class="janela-titulo">${esc(aviso.titulo)}</div>
     <div>${aviso.html}</div>
     <div class="linha-botoes">${aviso.botoes.map((b, i) =>
@@ -1115,8 +1189,8 @@ function proximoAviso() {
       proximoAviso();    // mostra o próximo, se houver
     });
   });
-  // Avisos de nível/título (um único botão) fecham com um toque em qualquer lugar
-  if (aviso.tipo === 'nivel' && aviso.botoes.length === 1) {
+  // Avisos de nível/título/rank (um único botão) fecham com um toque em qualquer lugar
+  if ((aviso.tipo === 'nivel' || aviso.tipo === 'rank') && aviso.botoes.length === 1) {
     const abertoEm = Date.now();
     modal.insertAdjacentHTML('beforeend', '<p class="dica-fechar">toque para continuar</p>');
     overlay.onclick = ev => {
@@ -1225,9 +1299,14 @@ function trocarAba(aba) {
 // Cabeçalho com nome do app, nível e data
 function renderTopo() {
   const info = nivelDoXp(estado.jogador.xpTotal);
+  const rank = rankDoNivel(info.nivel);
+  const pct = Math.min(100, Math.round((info.xpNoNivel / info.xpNecessario) * 100));
+  // data-contar / data-fx-rank / data-fx-barra: o efeitos.js anima quando o valor muda.
+  // A barra fina de XP do topo aparece em todas as abas (é nela que o "+N XP" surge).
   document.getElementById('topo').innerHTML =
     `<div class="logo">SISTEMA DE TREINO</div>
-     <div class="sub">Nv. ${info.nivel} · Rank ${rankDoNivel(info.nivel)} · ${esc(formatarData(estado.dia.data))}</div>`;
+     <div class="sub">Nv. <b class="topo-nivel" data-contar="topo-nivel">${info.nivel}</b> · Rank <b class="rank-${rank}" data-fx-rank="topo-rank">${rank}</b> · ${esc(formatarData(estado.dia.data))}</div>
+     <div class="barra barra-topo" aria-hidden="true"><div class="barra-preench" data-fx-barra="xp-topo" data-fx-nivel="${info.nivel}" data-fx-xp="${estado.jogador.xpTotal}" style="width:${pct}%"></div></div>`;
 }
 
 // Destaca a aba ativa e marca a Missão quando há algo pendente
@@ -1269,16 +1348,16 @@ function renderStatus() {
         <button class="btn-mini" data-acao="ir-config-nome">editar</button>
       </div>
       <div class="grade-2" style="margin-top:12px">
-        <div class="caixa-valor"><span class="rotulo" style="margin:0">Nível</span><span class="valor-grande" data-contar="nivel">${info.nivel}</span></div>
-        <div class="caixa-valor"><span class="rotulo" style="margin:0">Rank</span><span class="valor-grande rank-${rank}">${rank}</span></div>
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Nível</span><span class="valor-grande valor-nivel" data-contar="nivel">${info.nivel}</span></div>
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Rank</span><span class="valor-grande rank-${rank}" data-fx-rank="rank">${rank}</span></div>
       </div>
-      <span class="rotulo">XP — <span data-contar="xp-nivel">${info.xpNoNivel}</span> / ${info.xpNecessario}</span>
-      <div class="barra"><div class="barra-preench" data-fx-barra="xp" style="width:${pct}%"></div></div>
+      <span class="rotulo">XP — <span class="xp-num" data-contar="xp-nivel" data-fx-destaque="nao">${info.xpNoNivel}</span> / <span class="xp-num">${info.xpNecessario}</span></span>
+      <div class="barra"><div class="barra-preench" data-fx-barra="xp" data-fx-nivel="${info.nivel}" data-fx-xp="${j.xpTotal}" style="width:${pct}%"></div></div>
       <span class="rotulo">Título equipado</span>
       <select data-campo="titulo">${opcoesTitulo}</select>
       <div class="grade-2" style="margin-top:12px">
-        <div class="caixa-valor"><span class="rotulo" style="margin:0">Sequência</span><span class="valor-grande" data-contar="streak">${estado.streak}</span><small class="suave">dia(s)</small></div>
-        <div class="caixa-valor"><span class="rotulo" style="margin:0">Melhor</span><span class="valor-grande" data-contar="melhor-streak">${estado.melhorStreak}</span><small class="suave">dia(s)</small></div>
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">${ICONE_CHAMA(estado.streak > 0)}Sequência</span><span class="valor-grande valor-seq" data-contar="streak">${estado.streak}</span><small class="suave">dia(s)</small></div>
+        <div class="caixa-valor"><span class="rotulo" style="margin:0">Melhor</span><span class="valor-grande valor-seq" data-contar="melhor-streak">${estado.melhorStreak}</span><small class="suave">dia(s)</small></div>
       </div>
     </div>
 
