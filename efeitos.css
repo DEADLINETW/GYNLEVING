@@ -198,6 +198,26 @@ html[data-efeitos="completo"] #nav button .icone,
 html[data-efeitos="leve"] #nav button .icone { transition: transform .25s ease; }
 html[data-efeitos="completo"] #nav button.ativa .icone,
 html[data-efeitos="leve"] #nav button.ativa .icone { transform: translateY(-2px); }
+/* Ícone SVG: cresce de leve quando a aba fica ativa (transição simples, vale no Leve e no Completo) */
+html[data-efeitos="completo"] #nav button .icone svg,
+html[data-efeitos="leve"] #nav button .icone svg { transition: transform .25s ease, opacity .25s ease, filter .25s ease; }
+html[data-efeitos="completo"] #nav button.ativa .icone svg,
+html[data-efeitos="leve"] #nav button.ativa .icone svg { transform: scale(1.12); }
+/* Só no Completo: ao ativar, o traço do ícone é redesenhado (stroke-dasharray) e o ícone pulsa */
+html[data-efeitos="completo"] #nav button.ativa .icone svg > * {
+  stroke-dasharray: 1;      /* pathLength=1 nos desenhos: 1 = comprimento total do traço */
+  animation: nav-tracar .55s ease-out both;
+}
+html[data-efeitos="completo"] #nav button.ativa .icone svg { animation: nav-acender .5s ease-out; }
+@keyframes nav-tracar {
+  from { stroke-dashoffset: 1; }   /* traço totalmente escondido */
+  to   { stroke-dashoffset: 0; }   /* traço completo */
+}
+@keyframes nav-acender {
+  0%   { transform: scale(.8); filter: drop-shadow(0 0 0 transparent); }
+  55%  { transform: scale(1.25); filter: drop-shadow(0 0 10px var(--brilho)); }
+  100% { transform: scale(1.12); filter: drop-shadow(0 0 5px var(--brilho)); }
+}
 
 /* Feedback de pressionar: botão afunda e acende (transform + filter) */
 html[data-efeitos="completo"] .btn,

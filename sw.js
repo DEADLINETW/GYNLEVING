@@ -2,7 +2,7 @@
 
 // Versão do cache. AUMENTE este número (v1 -> v2 -> v3...) a cada atualização do app,
 // assim o celular descarta os arquivos antigos e baixa os novos.
-const VERSAO_CACHE = 'sistema-treino-v2';
+const VERSAO_CACHE = 'sistema-treino-v3';
 
 // Prefixo comum dos caches deste app (usado para limpar apenas os caches dele)
 const PREFIXO_CACHE = 'sistema-treino-';
