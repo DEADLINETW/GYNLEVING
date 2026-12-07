@@ -29,6 +29,9 @@
   // Altura (px) a partir da qual a inclinação vertical é reduzida (janelas altas)
   const ALTURA_REFERENCIA = 420;
 
+  // O sistema pede menos movimento? (fundo mais lento e efeitos sem tremida)
+  const reduzirMovimento = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
   // Limita um número entre mínimo e máximo
   function limitar(v, min, max) {
     return Math.max(min, Math.min(max, v));
@@ -71,13 +74,32 @@
     ctx: null,          // contexto 2D
     larg: 0,            // largura em pixels de CSS
     alt: 0,             // altura em pixels de CSS
-    particulas: [],     // poeira de luz
+    estilo: 'particulas', // estilo comprado na loja: particulas | grade | constelacao | chuva | aneis
+    particulas: [],     // poeira de luz (e os pontos da constelação)
+    colunas: [],        // colunas da chuva de dados
+    aneis: [],          // ondas dos anéis de energia
+    proximoAnel: 0,     // tempo (s) em que nasce o próximo anel
     sprite: null,       // imagem pré-desenhada de um pontinho brilhante (mais barato que shadowBlur)
     gradVertical: null, // gradiente das linhas verticais da grade
     raf: 0,             // id do requestAnimationFrame
     ultimo: 0,          // instante do último quadro desenhado
     tempo: 0            // tempo acumulado (segundos) para as animações
   };
+  // Cores do tema atual em [R, G, B]: lidas das variáveis CSS SÓ quando o tema muda
+  // (nunca a cada quadro). borda = cor principal; clara = tom claro do tema.
+  const coresTema = { borda: [47, 140, 255], clara: [111, 195, 255] };
+  // Monta "rgba(r,g,b,a)" a partir de uma cor [R, G, B]
+  function rgba(c, a) {
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  }
+  // Lê uma variável CSS no formato "R,G,B" (ex.: --borda-rgb); valor inválido = reserva
+  function lerRgb(nome, reserva) {
+    const txt = getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+    const partes = txt.split(',').map(n => parseInt(n, 10));
+    return partes.length === 3 && partes.every(Number.isFinite) ? partes : reserva;
+  }
+  // Caracteres da chuva de dados (hexadecimal + símbolos do sistema)
+  const CARACTERES_CHUVA = '0123456789ABCDEF<>/=+*◆';
   // Intervalo mínimo entre quadros: ~30 fps no celular, ~60 fps no PC
   const INTERVALO_QUADRO = ehCelular ? 1000 / 30 : 1000 / 60;
 
@@ -90,18 +112,79 @@
     document.body.prepend(c);
     fundo.canvas = c;
     fundo.ctx = c.getContext('2d');
-    // Sprite: círculo com gradiente radial azul-claro, desenhado só uma vez
-    const s = document.createElement('canvas');
-    s.width = s.height = 32;
-    const sc = s.getContext('2d');
+    fundo.sprite = document.createElement('canvas');
+    fundo.sprite.width = fundo.sprite.height = 32;
+    lerCoresTema();
+    redimensionarFundo();
+  }
+
+  // Lê as cores do tema (variáveis CSS) e redesenha o pontinho de luz com elas.
+  // Chamado ao criar o fundo e sempre que o jogador troca de tema (atualizarTema).
+  function lerCoresTema() {
+    coresTema.borda = lerRgb('--borda-rgb', [47, 140, 255]);
+    coresTema.clara = lerRgb('--clara-rgb', [111, 195, 255]);
+    if (!fundo.sprite) return;
+    // Sprite: círculo com gradiente radial (centro quase branco -> tom claro -> borda transparente)
+    const sc = fundo.sprite.getContext('2d');
+    sc.clearRect(0, 0, 32, 32);
+    const cl = coresTema.clara;
     const g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
-    g.addColorStop(0, 'rgba(200,235,255,1)');
-    g.addColorStop(0.25, 'rgba(111,195,255,.8)');
-    g.addColorStop(1, 'rgba(47,140,255,0)');
+    g.addColorStop(0, rgba([Math.round(cl[0] / 2 + 128), Math.round(cl[1] / 2 + 128), Math.round(cl[2] / 2 + 128)], 1));
+    g.addColorStop(0.25, rgba(cl, 0.8));
+    g.addColorStop(1, rgba(coresTema.borda, 0));
     sc.fillStyle = g;
     sc.fillRect(0, 0, 32, 32);
-    fundo.sprite = s;
-    redimensionarFundo();
+    // Gradiente das linhas verticais da grade também depende da cor
+    if (fundo.ctx && fundo.alt) criarGradVertical();
+  }
+
+  // Gradiente das linhas verticais: some perto do horizonte (na cor da borda do tema)
+  function criarGradVertical() {
+    const horizonte = fundo.alt * 0.66;
+    const g = fundo.ctx.createLinearGradient(0, horizonte, 0, fundo.alt);
+    g.addColorStop(0, rgba(coresTema.borda, 0));
+    g.addColorStop(1, rgba(coresTema.borda, fundo.estilo === 'grade' ? 0.3 : 0.16));
+    fundo.gradVertical = g;
+  }
+
+  // (Re)cria os elementos do estilo atual (partículas, pontos, colunas, anéis) para o tamanho da tela
+  function prepararEstilo() {
+    const { larg, alt } = fundo;
+    fundo.particulas = [];
+    fundo.colunas = [];
+    fundo.aneis = [];
+    if (fundo.estilo === 'particulas') {
+      // Quantidade de partículas proporcional à área (entre 18 e 60)
+      const qtd = limitar(Math.round((larg * alt) / 16000), 18, 60);
+      fundo.particulas = Array.from({ length: qtd }, () => novaParticula(true));
+    } else if (fundo.estilo === 'constelacao') {
+      // Pontos que vagam devagar (menos pontos = menos linhas para testar)
+      const qtd = limitar(Math.round((larg * alt) / 20000), 16, 44);
+      fundo.particulas = Array.from({ length: qtd }, () => ({
+        x: Math.random() * larg, y: Math.random() * alt,
+        vx: (Math.random() - 0.5) * 16, vy: (Math.random() - 0.5) * 16,
+        raio: 0.8 + Math.random() * 1.4, fase: Math.random() * Math.PI * 2
+      }));
+    } else if (fundo.estilo === 'chuva') {
+      // Uma coluna a cada ~26 px; cada uma com um "rastro" de caracteres
+      const qtd = limitar(Math.floor(larg / 26), 10, 48);
+      for (let i = 0; i < qtd; i++) fundo.colunas.push(novaColuna(i * (larg / qtd) + 6, true));
+    } else if (fundo.estilo === 'aneis') {
+      fundo.proximoAnel = fundo.tempo;
+    }
+  }
+
+  // Cria uma coluna da chuva de dados (espalhada = começa numa altura aleatória)
+  function novaColuna(x, espalhada) {
+    const tam = 6 + Math.floor(Math.random() * 8);
+    return {
+      x,
+      y: espalhada ? Math.random() * fundo.alt : -Math.random() * 200,
+      vel: 28 + Math.random() * 50,       // px por segundo
+      tam,                                // caracteres no rastro
+      chars: Array.from({ length: tam }, () => CARACTERES_CHUVA[Math.floor(Math.random() * CARACTERES_CHUVA.length)]),
+      troca: Math.random()                // relógio para trocar um caractere de vez em quando
+    };
   }
 
   // Cria uma partícula; "espalhada" = posição vertical aleatória (no início)
@@ -127,22 +210,19 @@
     fundo.canvas.width = Math.round(fundo.larg * dpr);
     fundo.canvas.height = Math.round(fundo.alt * dpr);
     fundo.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Quantidade de partículas proporcional à área (entre 18 e 60)
-    const qtd = limitar(Math.round((fundo.larg * fundo.alt) / 16000), 18, 60);
-    fundo.particulas = Array.from({ length: qtd }, () => novaParticula(true));
-    // Gradiente das linhas verticais: some perto do horizonte
-    const horizonte = fundo.alt * 0.66;
-    const g = fundo.ctx.createLinearGradient(0, horizonte, 0, fundo.alt);
-    g.addColorStop(0, 'rgba(47,140,255,0)');
-    g.addColorStop(1, 'rgba(47,140,255,.16)');
-    fundo.gradVertical = g;
+    // Elementos do estilo atual para o novo tamanho e o gradiente da grade
+    prepararEstilo();
+    criarGradVertical();
   }
 
-  // Desenha a grade em perspectiva que "anda" em direção a quem olha
-  function desenharGrade(ctx) {
+  // Desenha a grade em perspectiva que "anda" em direção a quem olha.
+  // forte = estilo "Horizonte digital" (linhas mais vivas e horizonte pulsando)
+  function desenharGrade(ctx, forte) {
     const { larg, alt, tempo } = fundo;
     const horizonte = alt * 0.66;
     const cx = larg / 2;
+    const b = coresTema.borda;
+    const cl = coresTema.clara;
     ctx.lineWidth = 1;
     // Linhas verticais que convergem para o ponto de fuga
     ctx.strokeStyle = fundo.gradVertical;
@@ -158,22 +238,137 @@
     for (let k = 0; k < N; k++) {
       const p = (k + deslize) / N;                   // 0 (horizonte) a 1 (perto)
       const y = horizonte + (alt - horizonte) * Math.pow(p, 2.2);
-      ctx.strokeStyle = `rgba(47,140,255,${(0.02 + p * 0.12).toFixed(3)})`;
+      ctx.strokeStyle = rgba(b, ((0.02 + p * 0.12) * (forte ? 1.9 : 1)).toFixed(3));
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(larg, y);
       ctx.stroke();
     }
-    // Linha do horizonte com brilho no centro
+    // Linha do horizonte com brilho no centro (no Horizonte digital ela pulsa devagar)
+    const brilhoHorizonte = forte ? 0.35 + 0.25 * Math.sin(tempo * 1.3) : 0.28;
     const gh = ctx.createLinearGradient(0, 0, larg, 0);
-    gh.addColorStop(0, 'rgba(111,195,255,0)');
-    gh.addColorStop(0.5, 'rgba(111,195,255,.28)');
-    gh.addColorStop(1, 'rgba(111,195,255,0)');
+    gh.addColorStop(0, rgba(cl, 0));
+    gh.addColorStop(0.5, rgba(cl, brilhoHorizonte.toFixed(3)));
+    gh.addColorStop(1, rgba(cl, 0));
     ctx.strokeStyle = gh;
+    ctx.lineWidth = forte ? 2 : 1;
     ctx.beginPath();
     ctx.moveTo(0, horizonte);
     ctx.lineTo(larg, horizonte);
     ctx.stroke();
+    ctx.lineWidth = 1;
+    // Horizonte digital: um "sol" de luz suave atrás do horizonte (sprite esticado, barato)
+    if (forte && fundo.sprite) {
+      ctx.globalAlpha = 0.35 + 0.15 * Math.sin(tempo * 1.3);
+      ctx.drawImage(fundo.sprite, cx - 90, horizonte - 60, 180, 120);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Constelação: pontos vagando; perto uns dos outros, ganham uma linha de ligação
+  function desenharConstelacao(ctx, dt) {
+    const { larg, alt, tempo, sprite } = fundo;
+    const pts = fundo.particulas;
+    const DIST = 120;               // distância máxima da ligação (px)
+    const b = coresTema.borda;
+    // Move (e rebate nas bordas)
+    for (const p of pts) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x < 0 || p.x > larg) { p.vx *= -1; p.x = limitar(p.x, 0, larg); }
+      if (p.y < 0 || p.y > alt) { p.vy *= -1; p.y = limitar(p.y, 0, alt); }
+    }
+    // Linhas: transparência proporcional à proximidade
+    ctx.lineWidth = 1;
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = pts[i].x - pts[j].x;
+        const dy = pts[i].y - pts[j].y;
+        if (Math.abs(dx) > DIST || Math.abs(dy) > DIST) continue; // descarte rápido
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > DIST) continue;
+        ctx.strokeStyle = rgba(b, ((1 - d / DIST) * 0.32).toFixed(3));
+        ctx.beginPath();
+        ctx.moveTo(pts[i].x, pts[i].y);
+        ctx.lineTo(pts[j].x, pts[j].y);
+        ctx.stroke();
+      }
+    }
+    // Pontos com o pontinho de luz (pisca devagar)
+    for (const p of pts) {
+      const tam = p.raio * 7;
+      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(tempo * 1.4 + p.fase);
+      ctx.drawImage(sprite, p.x - tam / 2, p.y - tam / 2, tam, tam);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Chuva de dados: colunas de caracteres caindo; a "cabeça" é clara e o rastro some
+  function desenharChuva(ctx, dt) {
+    const { alt } = fundo;
+    const TAM = 14;                 // altura de cada caractere (px)
+    const cl = coresTema.clara;
+    const b = coresTema.borda;
+    ctx.font = `600 ${TAM - 2}px Orbitron, monospace`;
+    ctx.textAlign = 'center';
+    for (const c of fundo.colunas) {
+      c.y += c.vel * dt;
+      // De vez em quando um caractere do rastro muda (efeito de "dado vivo")
+      c.troca += dt;
+      if (c.troca > 0.35) {
+        c.troca = 0;
+        c.chars[Math.floor(Math.random() * c.tam)] = CARACTERES_CHUVA[Math.floor(Math.random() * CARACTERES_CHUVA.length)];
+      }
+      // Passou do fim da tela: recomeça lá em cima
+      if (c.y - c.tam * TAM > alt) Object.assign(c, novaColuna(c.x, false));
+      for (let k = 0; k < c.tam; k++) {
+        const y = c.y - k * TAM;
+        if (y < -TAM || y > alt + TAM) continue;
+        // k = 0 é a cabeça (mais clara); o rastro vai sumindo
+        ctx.fillStyle = k === 0 ? rgba(cl, 0.75) : rgba(b, ((1 - k / c.tam) * 0.32).toFixed(3));
+        ctx.fillText(c.chars[k], c.x, y);
+      }
+    }
+  }
+
+  // Anéis de energia: ondas que nascem no centro e crescem até sumir
+  function desenharAneis(ctx) {
+    const { larg, alt, tempo, sprite } = fundo;
+    const cx = larg / 2;
+    const cy = alt * 0.55;
+    const max = Math.hypot(larg, alt) * 0.6;   // raio em que o anel termina
+    // Um anel novo a cada 1,8 s (no máximo 6 vivos)
+    if (tempo >= fundo.proximoAnel && fundo.aneis.length < 6) {
+      fundo.aneis.push({ nasceu: tempo });
+      fundo.proximoAnel = tempo + 1.8;
+    }
+    ctx.lineWidth = 2;
+    fundo.aneis = fundo.aneis.filter(a => {
+      const t = (tempo - a.nasceu) / 7;          // 0 a 1 ao longo de 7 s
+      if (t >= 1) return false;
+      const r = 20 + t * max;
+      ctx.strokeStyle = rgba(t < 0.5 ? coresTema.clara : coresTema.borda, ((1 - t) * 0.28).toFixed(3));
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      return true;
+    });
+    // Anel tracejado girando devagar em volta do núcleo
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 10]);
+    ctx.lineDashOffset = -tempo * 12;
+    ctx.strokeStyle = rgba(coresTema.clara, 0.22);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 70, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Núcleo de luz pulsando
+    if (sprite) {
+      const tam = 70 + 12 * Math.sin(tempo * 1.6);
+      ctx.globalAlpha = 0.45;
+      ctx.drawImage(sprite, cx - tam / 2, cy - tam / 2, tam, tam);
+      ctx.globalAlpha = 1;
+    }
   }
 
   // Desenha e move a poeira de luz
@@ -203,11 +398,38 @@
     if (decorrido < INTERVALO_QUADRO - 1) return; // ainda não é hora do próximo quadro
     const dt = Math.min(0.1, decorrido / 1000);    // evita "saltos" depois de pausas
     fundo.ultimo = agora;
-    fundo.tempo += dt;
+    // "Reduzir movimento" do sistema: o fundo anda bem mais devagar
+    const passo = reduzirMovimento ? dt * 0.4 : dt;
+    fundo.tempo += passo;
     const ctx = fundo.ctx;
     ctx.clearRect(0, 0, fundo.larg, fundo.alt);
-    desenharGrade(ctx);
-    desenharParticulas(ctx, dt);
+    // Desenha o estilo comprado na loja (padrão: poeira de luz sobre a grade)
+    switch (fundo.estilo) {
+      case 'grade': desenharGrade(ctx, true); break;
+      case 'constelacao': desenharConstelacao(ctx, passo); break;
+      case 'chuva': desenharChuva(ctx, passo); break;
+      case 'aneis': desenharAneis(ctx); break;
+      default:
+        desenharGrade(ctx, false);
+        desenharParticulas(ctx, passo);
+    }
+  }
+
+  // Troca o estilo do fundo vivo (item da loja). Recria os elementos e limpa a tela.
+  const ESTILOS_FUNDO = ['particulas', 'grade', 'constelacao', 'chuva', 'aneis'];
+  function definirFundo(estilo) {
+    const novo = ESTILOS_FUNDO.includes(estilo) ? estilo : 'particulas';
+    if (novo === fundo.estilo && fundo.canvas) return;
+    fundo.estilo = novo;
+    if (!fundo.canvas) return; // o canvas ainda não existe: o estilo vale quando ele nascer
+    prepararEstilo();
+    criarGradVertical();
+    fundo.ctx.clearRect(0, 0, fundo.larg, fundo.alt);
+  }
+
+  // O tema mudou: relê as cores das variáveis CSS (uma vez) para o canvas
+  function atualizarTema() {
+    lerCoresTema();
   }
 
   // Liga o fundo (só no modo Completo e com a aba visível)
@@ -467,6 +689,7 @@
   const memoriaBarras = new Map();  // chave data-fx-barra -> { pct, nivel, xp }
   const memoriaItens = new Map();   // chave data-fx-item -> estava feito?
   const memoriaRanks = new Map();   // chave data-fx-rank -> letra do rank
+  const memoriaCristais = new Map(); // chave data-fx-cristais -> saldo de Cristais
 
   // Faz um número "rolar" do valor antigo até o novo.
   // "aoTerminar" (opcional) é chamado quando a contagem chega ao valor final.
@@ -555,6 +778,28 @@
     const el = temporario(pegarCamadaFx(), 'xp-flutuante', 1700, { left: x + 'px', top: (r.top - 22) + 'px' });
     el.textContent = '+' + qtd + ' XP';
     return true;
+  }
+
+  // "+N ◆" flutuante quando o saldo de Cristais SOBE (mesmo padrão do "+N XP").
+  // Aparece um pouco depois do "+XP" para os dois não se sobreporem.
+  function animarCristais(raiz) {
+    raiz.querySelectorAll('[data-fx-cristais]').forEach(el => {
+      const chave = el.dataset.fxCristais;
+      const valor = parseInt(el.dataset.valor, 10);
+      if (!Number.isFinite(valor)) return;
+      const antes = memoriaCristais.get(chave);
+      memoriaCristais.set(chave, valor);
+      if (antes === undefined || valor <= antes || !ligado()) return;
+      setTimeout(() => {
+        // Perto do saldo, se ele estiver visível; senão, no alto da tela
+        const r = el.isConnected ? el.getBoundingClientRect() : null;
+        const visivel = r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+        const x = visivel ? limitar(r.left + r.width / 2, 44, window.innerWidth - 44) : window.innerWidth / 2;
+        const y = visivel ? r.bottom + 2 : 14;
+        const f = temporario(pegarCamadaFx(), 'cristal-flutuante', 1900, { left: x + 'px', top: y + 'px' });
+        f.textContent = '+' + (valor - antes) + ' ◆';
+      }, 450);
+    });
   }
 
   // Barra de XP que passou de nível: enche até o fim, "estoura", zera e enche o resto.
@@ -747,11 +992,14 @@
 
   // Explosão de anéis e faíscas atrás da janela de subida de nível.
   // corRank (opcional): versão do aviso de rank, com anéis e faíscas na cor do novo rank.
-  function explosaoNivel(corRank) {
+  // estilo (só no aviso de NÍVEL): efeito comprado na loja — explosao | coluna | onda | faiscas.
+  // A cor dos efeitos segue o tema (variáveis --borda/--clara no CSS).
+  function explosaoNivel(corRank, estilo) {
     const overlay = document.getElementById('overlay');
     const modal = document.getElementById('modal');
     if (!overlay || !modal) return;
     limparExplosao();
+    if (!corRank && estilo && estilo !== 'explosao' && efeitoNivelEspecial(overlay, modal, estilo)) return;
     const caixa = document.createElement('div');
     caixa.className = 'explosao' + (corRank ? ' rank' : '');
     caixa.setAttribute('aria-hidden', 'true');
@@ -779,6 +1027,60 @@
     explosaoAtual = caixa;
     // Tudo some em ~2 segundos
     setTimeout(() => { if (explosaoAtual === caixa) limparExplosao(); }, 2100);
+  }
+
+  // Efeitos de nível comprados na loja. Tudo em CSS (transform/opacity) dentro de uma caixa
+  // atrás do aviso, que some sozinha. Devolve true se desenhou.
+  function efeitoNivelEspecial(overlay, modal, estilo) {
+    const caixa = document.createElement('div');
+    caixa.className = 'explosao estilo-' + estilo;
+    caixa.setAttribute('aria-hidden', 'true');
+    // Cria um filho com classe e variáveis CSS
+    const filho = (classe, vars) => {
+      const el = document.createElement('div');
+      el.className = classe;
+      if (vars) for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+      caixa.appendChild(el);
+      return el;
+    };
+    if (estilo === 'coluna') {
+      // Feixe vertical que se abre do centro + brilho na base + faíscas subindo
+      filho('coluna-luz');
+      filho('coluna-base');
+      const qtd = ehCelular ? 12 : 18;
+      for (let i = 0; i < qtd; i++) {
+        filho('faisca-sobe' + (i % 2 ? ' clara' : ''), {
+          '--x': Math.round((Math.random() - 0.5) * 120) + 'px',
+          '--atraso': (0.15 + Math.random() * 0.6).toFixed(2) + 's'
+        });
+      }
+    } else if (estilo === 'onda') {
+      // Duas ondas largas que atravessam a tela; a janela dá um tranco (sem tranco se reduzir movimento)
+      filho('onda-choque', { '--atraso': '0s' });
+      filho('onda-choque fina', { '--atraso': '.18s' });
+      if (!reduzirMovimento) {
+        modal.classList.remove('fx-tranco');
+        void modal.offsetWidth;
+        modal.classList.add('fx-tranco');
+        setTimeout(() => modal.classList.remove('fx-tranco'), 700);
+      }
+    } else if (estilo === 'faiscas') {
+      // Faíscas caindo do alto da tela inteira (posição, atraso e duração variados)
+      const qtd = ehCelular ? 26 : 40;
+      for (let i = 0; i < qtd; i++) {
+        filho('faisca-cai' + (i % 3 === 0 ? ' ouro' : ''), {
+          '--x': (Math.random() * 100).toFixed(1) + '%',
+          '--atraso': (Math.random() * 0.9).toFixed(2) + 's',
+          '--dur': (1.1 + Math.random() * 0.8).toFixed(2) + 's'
+        });
+      }
+    } else {
+      return false;
+    }
+    overlay.insertBefore(caixa, modal);
+    explosaoAtual = caixa;
+    setTimeout(() => { if (explosaoAtual === caixa) limparExplosao(); }, 2600);
+    return true;
   }
 
   // Remove a explosão (se ainda existir)
@@ -834,7 +1136,10 @@
     if (ehPenalidade) clarao(true);
     if (ehNivel) {
       clarao(false);
-      if (completo()) explosaoNivel();
+      // Estilo do efeito: o da prévia da loja (classe efeito-nivel-X no aviso) ou o equipado
+      const previa = (modal.className.match(/\befeito-nivel-([a-z]+)/) || [])[1];
+      const estilo = previa || document.documentElement.dataset.efeitoNivel || 'explosao';
+      if (completo()) explosaoNivel(null, estilo);
     }
     if (ehRecorde) clarao(false);
     if (ehRank) {
@@ -992,6 +1297,7 @@
         animarRanks(raiz);
         animarBarras(raiz);
         animarItens(raiz);
+        animarCristais(raiz);
       } catch (erro) {
         console.error('Efeito visual falhou: aposRender', erro);
       }
@@ -1037,6 +1343,8 @@
     giroscopioRecebendo: () => giro.recebendo,
     // No iPhone/iPad o giroscópio exige permissão pedida num toque
     giroscopioPrecisaPermissao: () => !!(window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission === 'function'),
-    modoPadrao
+    modoPadrao,
+    definirFundo,   // estilo do fundo vivo comprado na loja
+    atualizarTema   // relê as cores do tema para o canvas (chamado ao trocar de tema)
   };
 })();

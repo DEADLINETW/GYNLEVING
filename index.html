@@ -18,6 +18,18 @@
 <!-- Permite abrir em tela cheia quando instalado no Android/Chrome -->
 <meta name="mobile-web-app-capable" content="yes">
 <title>SISTEMA DE TREINO</title>
+<script>
+// Aplica o TEMA e a MOLDURA equipados (Loja do Sistema) antes da primeira pintura da tela,
+// para o app não "piscar" no azul padrão ao abrir. O app completo valida tudo depois.
+try {
+  // Lê os dados salvos (a mesma chave usada pelo app)
+  var salvo = JSON.parse(localStorage.getItem('sistemaTreino.dados') || 'null');
+  var eq = salvo && salvo.loja && salvo.loja.equipados;
+  // Os ids seguem o padrão "categoria_valor" (ex.: tema_violeta -> violeta)
+  if (eq && /^tema_[a-z]+$/.test(eq.tema)) document.documentElement.dataset.tema = eq.tema.slice(5);
+  if (eq && /^moldura_[a-z]+$/.test(eq.moldura)) document.documentElement.dataset.moldura = eq.moldura.slice(8);
+} catch (e) { /* sem dados ou armazenamento bloqueado: fica o padrão */ }
+</script>
 <style>
 /* ==========================================================
    0. FONTES FUTURISTAS (arquivos locais, funcionam offline)
@@ -59,10 +71,27 @@
    1. VARIÁVEIS DE COR E BASE
    ========================================================== */
 :root {
+  /* ----- Cores do TEMA (mudam com html[data-tema]; padrão = Azul Sistema) ----- */
   --fundo: #05070d;            /* fundo quase preto */
   --janela: #0a1122;           /* fundo das janelas do sistema */
+  --janela-rgb: 14,24,48;      /* topo do degradê das janelas (em R,G,B para usar com transparência) */
   --borda: #2f8cff;            /* azul brilhante das bordas */
-  --brilho: rgba(47,140,255,.55); /* cor do brilho (glow) */
+  --borda-rgb: 47,140,255;     /* a mesma cor da borda em R,G,B (brilhos e fundos translúcidos) */
+  --clara: #6fc3ff;            /* tom claro do tema (fim das barras, faíscas, reflexos) */
+  --clara-rgb: 111,195,255;    /* o tom claro em R,G,B */
+  --barra-a: #1b6cff;          /* começo do degradê das barras de progresso */
+  --barra-b: var(--clara);     /* fim do degradê das barras */
+  --linha: #1d3a66;            /* bordas discretas de caixas e listas */
+  --linha-rgb: 29,58,102;      /* a linha discreta em R,G,B */
+  --linha-2: #284a7a;          /* bordas de campos e etiquetas */
+  --linha-3: #16294a;          /* bordas bem apagadas (células de medalha) */
+  --trilho: #0b1630;           /* fundo vazio das barras */
+  --destaque-atr: #7cc4ff;     /* números dos atributos */
+  --xp-claro: #cfe8ff;         /* números do XP */
+  --moldura: #9ad8ff;          /* cantos HUD das janelas */
+  --brilho: rgba(var(--borda-rgb),.55); /* cor do brilho (glow), derivada da borda */
+  /* ----- Cores SEMÂNTICAS (iguais em todos os temas: nunca mudam) ----- */
+  --cristal: #8ff0ff;          /* cor dos Cristais (moeda do sistema) */
   --texto: #e6f0ff;            /* texto principal claro */
   --suave: #8aa3c7;            /* texto secundário */
   --ok: #35e08a;               /* verde de sucesso */
@@ -81,6 +110,55 @@
   --fonte-sistema: 'Orbitron', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --fonte-texto: 'Rajdhani', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
 }
+/* ----------------------------------------------------------
+   TEMAS DE COR (comprados na Loja do Sistema). Cada tema só troca as
+   variáveis de cor acima; o resto do CSS lê as variáveis, então a troca é
+   instantânea e não pesa no celular. Penalidade (vermelho), recuperação
+   (verde), ranks e classes NÃO mudam: são cores com significado.
+   ---------------------------------------------------------- */
+/* Ciano Glacial: azul-gelo bem claro */
+html[data-tema="ciano"] {
+  --fundo: #04090c; --janela: #071820; --janela-rgb: 10,34,44;
+  --borda: #22d3ee; --borda-rgb: 34,211,238; --clara: #a5f3fc; --clara-rgb: 165,243,252; --barra-a: #0891b2;
+  --linha: #134e5e; --linha-rgb: 19,78,94; --linha-2: #1e6b7d; --linha-3: #0f3a46; --trilho: #072530;
+  --destaque-atr: #67e8f9; --xp-claro: #cffafe; --moldura: #a5f3fc; --cor-nivel: #e0fbff;
+}
+/* Esmeralda: verde-joia (mais escuro e azulado que o verde de "sucesso") */
+html[data-tema="esmeralda"] {
+  --fundo: #040a08; --janela: #071a14; --janela-rgb: 9,38,29;
+  --borda: #1fc98a; --borda-rgb: 31,201,138; --clara: #8ff5c8; --clara-rgb: 143,245,200; --barra-a: #0b8f63;
+  --linha: #15503d; --linha-rgb: 21,80,61; --linha-2: #1f6b52; --linha-3: #0f3b2d; --trilho: #072219;
+  --destaque-atr: #6ee7b7; --xp-claro: #d1fae5; --moldura: #a7f3d0; --cor-nivel: #e3fff3;
+}
+/* Violeta Arcano: roxo místico */
+html[data-tema="violeta"] {
+  --fundo: #08060f; --janela: #110c22; --janela-rgb: 26,18,48;
+  --borda: #a46bff; --borda-rgb: 164,107,255; --clara: #d3b8ff; --clara-rgb: 211,184,255; --barra-a: #7c3aed;
+  --linha: #3b2a66; --linha-rgb: 59,42,102; --linha-2: #4f3a85; --linha-3: #2a1e4a; --trilho: #170f30;
+  --destaque-atr: #c4a5ff; --xp-claro: #ece2ff; --moldura: #dcc8ff; --cor-nivel: #f1e9ff;
+}
+/* Âmbar Dourado: ouro quente */
+html[data-tema="ambar"] {
+  --fundo: #0b0805; --janela: #1a1208; --janela-rgb: 40,28,12;
+  --borda: #f5a524; --borda-rgb: 245,165,36; --clara: #ffd88a; --clara-rgb: 255,216,138; --barra-a: #d97706;
+  --linha: #5a3d12; --linha-rgb: 90,61,18; --linha-2: #75521a; --linha-3: #3d2a0c; --trilho: #241806;
+  --destaque-atr: #fcd34d; --xp-claro: #fff1c7; --moldura: #ffe2a3; --cor-nivel: #fff4dc;
+}
+/* Carmesim: magenta-rubi profundo. Puxado para o ROSA de propósito, para nunca
+   se confundir com o vermelho-coral da penalidade (--alerta). */
+html[data-tema="carmesim"] {
+  --fundo: #0b0508; --janela: #1a0a13; --janela-rgb: 40,12,28;
+  --borda: #e5408f; --borda-rgb: 229,64,143; --clara: #ffa3cf; --clara-rgb: 255,163,207; --barra-a: #b3206a;
+  --linha: #5c1d3f; --linha-rgb: 92,29,63; --linha-2: #7a2954; --linha-3: #3e1229; --trilho: #22091a;
+  --destaque-atr: #f9a8d4; --xp-claro: #ffe0ef; --moldura: #ffbddc; --cor-nivel: #ffeef6;
+}
+/* Aurora (tema especial): verde-água com reflexos violeta (barras vão do verde ao violeta) */
+html[data-tema="aurora"] {
+  --fundo: #04080b; --janela: #08141a; --janela-rgb: 12,30,38;
+  --borda: #3ee6c8; --borda-rgb: 62,230,200; --clara: #c4a6ff; --clara-rgb: 196,166,255; --barra-a: #14b8a6;
+  --linha: #1b4a55; --linha-rgb: 27,74,85; --linha-2: #2a5f6e; --linha-3: #12343d; --trilho: #081f26;
+  --destaque-atr: #7cf5df; --xp-claro: #dcfff8; --moldura: #b4fff0; --cor-nivel: #eafffb;
+}
 /* Reset simples para todos os elementos */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 /* Corpo da página: fonte de texto (Rajdhani, é mais "baixa" -> tamanho base maior), fundo escuro */
@@ -94,7 +172,7 @@ html, body {
 }
 /* Leve "grade" de fundo para dar clima de interface de sistema */
 body {
-  background-image: radial-gradient(circle at 50% -10%, rgba(47,140,255,.18), transparent 60%);
+  background-image: radial-gradient(circle at 50% -10%, rgba(var(--borda-rgb),.18), transparent 60%);
   min-height: 100vh;
 }
 /* Container central: mobile-first, centralizado no PC */
@@ -131,11 +209,11 @@ body {
    3. JANELAS DO SISTEMA (caixas com borda azul brilhante)
    ========================================================== */
 .janela {
-  background: linear-gradient(180deg, rgba(14,24,48,.95), var(--janela));
+  background: linear-gradient(180deg, rgba(var(--janela-rgb),.95), var(--janela));
   border: 1px solid var(--borda);
   border-radius: 6px;
   /* Borda mais marcante: anel fino colado + brilho externo + brilho interno */
-  box-shadow: 0 0 0 1px rgba(47,140,255,.18), 0 0 16px var(--brilho), inset 0 0 20px rgba(47,140,255,.14);
+  box-shadow: 0 0 0 1px rgba(var(--borda-rgb),.18), 0 0 16px var(--brilho), inset 0 0 20px rgba(var(--borda-rgb),.14);
   padding: 14px;
   margin: 14px 0;
   position: relative;
@@ -196,7 +274,7 @@ p { margin: 6px 0; line-height: 1.4; }
   min-height: 54px;
   margin-top: 10px;
   border: 1px solid var(--borda);
-  background: rgba(47,140,255,.15);
+  background: rgba(var(--borda-rgb),.15);
   color: var(--texto);
   font-family: inherit;       /* botões não herdam a fonte sozinhos */
   font-size: 19px;
@@ -205,9 +283,9 @@ p { margin: 6px 0; line-height: 1.4; }
   border-radius: 6px;
   cursor: pointer;
   touch-action: manipulation; /* evita zoom por toque duplo */
-  box-shadow: 0 0 8px rgba(47,140,255,.3);
+  box-shadow: 0 0 8px rgba(var(--borda-rgb),.3);
 }
-.btn:active { transform: scale(.98); background: rgba(47,140,255,.35); }
+.btn:active { transform: scale(.98); background: rgba(var(--borda-rgb),.35); }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
 .btn.primario { background: var(--borda); color: #001024; }
 .btn.secundario { background: transparent; border-color: var(--suave); color: var(--suave); box-shadow: none; }
@@ -241,7 +319,7 @@ input, select {
   min-height: 48px;
   background: #050a16;
   color: var(--texto);
-  border: 1px solid #284a7a;
+  border: 1px solid var(--linha-2);
   border-radius: 6px;
   padding: 0 12px;
   font-family: inherit;       /* campos não herdam a fonte sozinhos */
@@ -254,7 +332,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
    7. STATUS (nível, rank, atributos)
    ========================================================== */
 .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.caixa-valor { text-align: center; border: 1px solid #1d3a66; border-radius: 6px; padding: 8px; }
+.caixa-valor { text-align: center; border: 1px solid var(--linha); border-radius: 6px; padding: 8px; }
 .valor-grande { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 800; display: block; text-shadow: 0 0 10px var(--brilho); }
 .linha-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .linha-nome strong { font-size: 22px; }
@@ -286,24 +364,24 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .linha-seq { font-size: 18px; }
 .linha-seq b { font-family: var(--fonte-sistema); color: var(--cor-seq); text-shadow: 0 0 8px rgba(255,154,60,.7); font-size: 20px; }
 /* Números do XP no rótulo da barra */
-.xp-num { font-family: var(--fonte-sistema); color: #cfe8ff; letter-spacing: .02em; text-shadow: 0 0 6px var(--brilho); }
+.xp-num { font-family: var(--fonte-sistema); color: var(--xp-claro); letter-spacing: .02em; text-shadow: 0 0 6px var(--brilho); }
 /* Barra de progresso (XP e missão) */
-.barra { height: 12px; background: #0b1630; border: 1px solid #1d3a66; border-radius: 6px; overflow: hidden; margin: 6px 0; }
-.barra-preench { height: 100%; background: linear-gradient(90deg, #1b6cff, #6fc3ff); box-shadow: 0 0 10px var(--brilho); transition: width .4s; }
+.barra { height: 12px; background: var(--trilho); border: 1px solid var(--linha); border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.barra-preench { height: 100%; background: linear-gradient(90deg, var(--barra-a), var(--barra-b)); box-shadow: 0 0 10px var(--brilho); transition: width .4s; }
 .barra-preench.cheia { background: linear-gradient(90deg, #1fbf6f, #7dffb8); }
 /* Grade de atributos */
 .atributos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.atributo { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; }
-.atributo b { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 22px; letter-spacing: .04em; color: #7cc4ff; text-shadow: 0 0 8px var(--brilho); }
+.atributo { border: 1px solid var(--linha); border-radius: 6px; padding: 10px; }
+.atributo b { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 22px; letter-spacing: .04em; color: var(--destaque-atr); text-shadow: 0 0 8px var(--brilho); }
 .atributo small { display: block; color: var(--suave); font-size: 14px; }
 /* Lista de títulos */
-.titulo-item { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 16px; }
+.titulo-item { padding: 6px 0; border-bottom: 1px dashed var(--linha); font-size: 16px; }
 .titulo-item.bloqueado { opacity: .45; }
 
 /* ==========================================================
    8. MISSÃO
    ========================================================== */
-.item-missao { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; }
+.item-missao { border: 1px solid var(--linha); border-radius: 6px; padding: 10px; margin: 10px 0; }
 .item-missao.feito { border-color: var(--ok); box-shadow: 0 0 8px rgba(53,224,138,.3); }
 .item-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .item-topo strong { font-size: 20px; }
@@ -312,14 +390,14 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 /* ==========================================================
    9. TREINO E HISTÓRICO
    ========================================================== */
-.card-ex { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 12px 0; }
+.card-ex { border: 1px solid var(--linha); border-radius: 6px; padding: 10px; margin: 12px 0; }
 .card-ex-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.tag { font-size: 14px; font-weight: 600; color: var(--suave); border: 1px solid #284a7a; border-radius: 10px; padding: 2px 8px; }
+.tag { font-size: 14px; font-weight: 600; color: var(--suave); border: 1px solid var(--linha-2); border-radius: 10px; padding: 2px 8px; }
 .lista-series { list-style: none; margin: 8px 0; }
-.lista-series li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #1d3a66; }
+.lista-series li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--linha); }
 .campos-serie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .campos-serie label { font-size: 14px; font-weight: 600; color: var(--suave); }
-.registro { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; }
+.registro { border: 1px solid var(--linha); border-radius: 6px; padding: 10px; margin: 10px 0; }
 .registro ul { margin: 6px 0 6px 18px; font-size: 16px; }
 
 /* ==========================================================
@@ -328,7 +406,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .linha-edicao { display: grid; grid-template-columns: 1fr 70px 70px 44px; gap: 6px; margin: 6px 0; align-items: center; }
 .linha-edicao input { padding: 0 6px; font-size: 16px; } /* >=16px: sem zoom no iPhone */
 .dias-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.dia-btn { min-height: 48px; border: 1px solid #284a7a; background: transparent; color: var(--suave); border-radius: 6px; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.dia-btn { min-height: 48px; border: 1px solid var(--linha-2); background: transparent; color: var(--suave); border-radius: 6px; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .dia-btn.ativo { border-color: var(--ouro); color: var(--ouro); box-shadow: 0 0 8px rgba(255,211,106,.35); }
 
 /* ==========================================================
@@ -341,7 +419,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   justify-content: center;
   background: rgba(5,7,13,.96);
   border-top: 1px solid var(--borda);
-  box-shadow: 0 -4px 14px rgba(47,140,255,.25);
+  box-shadow: 0 -4px 14px rgba(var(--borda-rgb),.25);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
 }
@@ -404,7 +482,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   font-size: 80px;
   font-weight: 900;
   color: var(--ouro);
-  text-shadow: 0 0 18px rgba(255,211,106,.8), 0 0 40px rgba(47,140,255,.6);
+  text-shadow: 0 0 18px rgba(255,211,106,.8), 0 0 40px rgba(var(--borda-rgb),.6);
   animation: pulsar 1.2s ease-in-out infinite;
 }
 @keyframes pulsar {
@@ -469,8 +547,8 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .bolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px; margin-top: 8px; }
 .bolha {
   min-height: 62px;
-  border: 1px solid #284a7a;
-  background: rgba(47,140,255,.08);
+  border: 1px solid var(--linha-2);
+  background: rgba(var(--borda-rgb),.08);
   color: var(--suave);
   border-radius: 6px;
   font-family: inherit;
@@ -504,15 +582,15 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .crono-info { text-align: center; color: var(--suave); font-size: 16px; }
 /* Lista de exercícios do treino de hoje (aba Treino) */
 .lista-plano { list-style: none; margin: 8px 0; }
-.lista-plano li { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 17px; }
+.lista-plano li { padding: 6px 0; border-bottom: 1px dashed var(--linha); font-size: 17px; }
 /* Semana (aba Treino): um cartão por dia; hoje em dourado */
 .semana { margin-top: 10px; }
-.dia-plano { border: 1px solid #1d3a66; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.dia-plano { border: 1px solid var(--linha); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
 .dia-plano.hoje { border-color: var(--ouro); box-shadow: 0 0 8px rgba(255,211,106,.35); }
 .dia-plano.hoje b { color: var(--ouro); }
 .dia-plano small { display: block; color: var(--suave); font-size: 14px; margin-top: 2px; }
 /* Editor do plano (Config): um bloco por exercício */
-.ed-item { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; background: rgba(5,10,22,.5); }
+.ed-item { border: 1px solid var(--linha); border-radius: 6px; padding: 10px; margin: 10px 0; background: rgba(5,10,22,.5); }
 .ed-item-topo { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .ed-item-topo .acoes { display: flex; gap: 6px; }
 #editor-plano select { font-size: 16px; padding: 0 6px; } /* textos longos cabem melhor */
@@ -528,7 +606,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
    ========================================================== */
 /* Cartões de resumo (2 colunas) */
 .grade-resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tile { border: 1px solid #1d3a66; border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.tile { border: 1px solid var(--linha); border-radius: 6px; padding: 8px 10px; min-width: 0; }
 .tile .rotulo { margin: 0 0 2px; font-size: 12px; letter-spacing: .08em; }
 .tile-valor { display: block; font-family: var(--fonte-sistema); font-weight: 800; font-size: 24px; line-height: 1.25; color: var(--cor-nivel); text-shadow: 0 0 8px var(--brilho); }
 .tile-valor.valor-seq { color: var(--cor-seq); text-shadow: 0 0 8px rgba(255,154,60,.6); }
@@ -546,7 +624,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   position: relative;
   aspect-ratio: 1 / 1;
   min-height: 36px;
-  border: 1px solid #16294a;
+  border: 1px solid var(--linha-3);
   border-radius: 5px;
   background: transparent;
   color: var(--suave);
@@ -588,10 +666,10 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 /* Na legenda, a casa "sem registro" não tem número: borda um pouco mais visível */
 .cal-legenda .cal-dia.s-semdados, .cal-legenda .cal-dia.s-antes { border-color: rgba(138,163,199,.4); }
 /* Detalhe do dia tocado */
-.cal-detalhe { margin-top: 10px; border-top: 1px solid #1d3a66; padding-top: 8px; }
+.cal-detalhe { margin-top: 10px; border-top: 1px solid var(--linha); padding-top: 8px; }
 .cal-detalhe ul { margin: 4px 0 4px 18px; font-size: 16px; }
 /* Recordes pessoais */
-.recorde { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(29,58,102,.7); }
+.recorde { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(var(--linha-rgb),.7); }
 .recorde > div { min-width: 0; }
 .recorde b { font-size: 17px; }
 .recorde small { display: block; color: var(--suave); font-size: 14px; }
@@ -622,7 +700,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .tabela-graf { margin-top: 8px; font-size: 15px; }
 .tabela-graf summary { color: var(--suave); cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 700; }
 .tabela-graf table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-.tabela-graf td, .tabela-graf th { padding: 3px 4px; border-bottom: 1px solid rgba(29,58,102,.6); text-align: left; font-weight: 600; }
+.tabela-graf td, .tabela-graf th { padding: 3px 4px; border-bottom: 1px solid rgba(var(--linha-rgb),.6); text-align: left; font-weight: 600; }
 .tabela-graf th { color: var(--suave); font-size: 13px; letter-spacing: .06em; }
 .tabela-graf td:last-child, .tabela-graf th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 /* Animações dos gráficos e do calendário: só nos modos Completo/Leve (Desligado = parado) */
@@ -672,7 +750,7 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
 /* Janela [ CLASSE ] do Status: borda e moldura HUD na cor da classe (o "bônus" visual) */
 .janela.janela-classe[class*="tema-classe-"] {
   border-color: var(--cor-classe);
-  box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 0 16px var(--cor-classe-brilho), inset 0 0 20px rgba(47,140,255,.1);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 0 16px var(--cor-classe-brilho), inset 0 0 20px rgba(var(--borda-rgb),.1);
   --cor-moldura: var(--cor-classe);
   --cor-moldura-brilho: var(--cor-classe-brilho);
 }
@@ -683,9 +761,9 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
 .classe-nome { display: block; font-family: var(--fonte-sistema); font-weight: 800; font-size: 20px; letter-spacing: .08em; color: var(--cor-classe, var(--texto)); text-shadow: 0 0 8px var(--cor-classe-brilho, transparent); }
 .sem-classe .classe-nome { color: var(--suave); }
 /* Barra empilhada do perfil FOR/AGI/VIT/RES e a legenda em % */
-.perfil-barra { display: flex; height: 12px; border: 1px solid #1d3a66; border-radius: 6px; overflow: hidden; background: #0b1630; margin: 6px 0; }
+.perfil-barra { display: flex; height: 12px; border: 1px solid var(--linha); border-radius: 6px; overflow: hidden; background: var(--trilho); margin: 6px 0; }
 .perfil-barra i { display: block; height: 100%; }
-.perfil-barra i + i { border-left: 1px solid #0b1630; }      /* separa os segmentos */
+.perfil-barra i + i { border-left: 1px solid var(--trilho); }      /* separa os segmentos */
 .perfil-legenda { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 15px; color: var(--suave); text-align: center; }
 .perfil-legenda b { font-family: var(--fonte-sistema); font-size: 12px; }
 /* Frase da classe no aviso de missão concluída */
@@ -716,7 +794,7 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
   padding: 8px 2px 6px;
   min-height: 104px;
   background: transparent;
-  border: 1px solid #16294a;
+  border: 1px solid var(--linha-3);
   border-radius: 6px;
   color: var(--suave);
   font-family: inherit;
@@ -743,13 +821,13 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
 .med-pips i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--cor-tier); opacity: .45; }
 .med-pips i.on { background: var(--cor-tier); opacity: 1; }
 /* Barrinha de progresso do próximo tier */
-.med-prog { display: block; width: 80%; height: 4px; border-radius: 2px; background: #0b1630; overflow: hidden; }
-.med-prog i { display: block; height: 100%; background: linear-gradient(90deg, #1b6cff, #6fc3ff); }
+.med-prog { display: block; width: 80%; height: 4px; border-radius: 2px; background: var(--trilho); overflow: hidden; }
+.med-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--barra-a), var(--barra-b)); }
 .med-prog.larga { width: 100%; height: 6px; margin-top: 4px; }
 /* Últimas medalhas no Status */
 .med-ultimas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
 .med-ultimas .vazio { grid-column: 1 / -1; padding: 6px 0; }
-.med-mini { display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: 1px solid #16294a; border-radius: 6px; padding: 8px 2px; color: var(--texto); font-family: inherit; cursor: pointer; touch-action: manipulation; }
+.med-mini { display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: 1px solid var(--linha-3); border-radius: 6px; padding: 8px 2px; color: var(--texto); font-family: inherit; cursor: pointer; touch-action: manipulation; }
 .med-mini small { font-size: 13px; font-weight: 700; text-align: center; line-height: 1.15; }
 /* Aviso de conquista: dourado; medalha grande ou grade pequena */
 #modal.tipo-conquista { border-color: var(--ouro); box-shadow: 0 0 26px rgba(255,211,106,.6), inset 0 0 20px rgba(255,211,106,.15); }
@@ -764,13 +842,110 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
 /* Detalhe da medalha */
 .med-detalhe-svg { display: flex; justify-content: center; margin: 4px 0 6px; }
 .med-detalhe-svg .med-svg { width: 96px; height: 96px; }
-.med-tier { border: 1px solid #1d3a66; border-left: 3px solid var(--cor-tier); border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
+.med-tier { border: 1px solid var(--linha); border-left: 3px solid var(--cor-tier); border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
 .med-tier:not(.on) { border-left-color: #2a3b5a; }
 .med-tier .item-topo b { color: var(--cor-tier); font-family: var(--fonte-sistema); font-size: 13px; letter-spacing: .06em; }
 .med-tier .item-topo span { font-size: 14px; text-align: right; }
 .med-tier .voz { margin: 2px 0; font-size: 12px; }
 /* Itens/loja: futuros (discreto) */
 .em-breve-itens { text-align: center; color: var(--suave); opacity: .5; font-family: var(--fonte-sistema); font-size: 11px; letter-spacing: .1em; margin: 6px 0 14px; }
+
+/* ==========================================================
+   18. CRISTAIS (moeda) E LOJA DO SISTEMA (só cosmética)
+   ========================================================== */
+/* Ícone do cristal (SVG): herda a cor ciano-gelo própria da moeda */
+.icone-cristal { width: 1em; height: 1em; vertical-align: -.12em; color: var(--cristal); overflow: visible; }
+/* Saldo no topo: discreto, ao lado do nível */
+#topo .topo-cristais { color: var(--cristal); white-space: nowrap; }
+#topo .topo-cristais b { color: var(--cristal); text-shadow: 0 0 6px rgba(143,240,255,.5); font-variant-numeric: tabular-nums; }
+/* Linha "+N Cristais" dentro dos avisos de recompensa */
+.voz.cristal { color: var(--cristal); text-shadow: 0 0 6px rgba(143,240,255,.35); }
+/* Saldo grande na janela [ CRISTAIS ] do Inventário */
+.saldo-cristais { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 2px; }
+.saldo-cristais .icone-cristal { width: 30px; height: 30px; filter: drop-shadow(0 0 6px rgba(143,240,255,.5)); }
+.saldo-cristais b { font-family: var(--fonte-sistema); font-size: 32px; font-weight: 900; color: var(--cristal); text-shadow: 0 0 12px rgba(143,240,255,.45); font-variant-numeric: tabular-nums; }
+/* Extrato (livro de transações) */
+.extrato { margin-top: 8px; font-size: 15px; }
+.extrato summary { color: var(--suave); cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 700; }
+.extrato ul { list-style: none; max-height: 320px; overflow-y: auto; }
+.extrato li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--linha); }
+.extrato li small { display: block; color: var(--suave); font-size: 13px; }
+.extrato .ext-valor { font-family: var(--fonte-sistema); font-weight: 700; font-size: 13px; white-space: nowrap; color: var(--cristal); }
+.extrato .ext-valor.neg { color: var(--suave); }
+/* Abas de categoria da loja e dos itens (5 botões que quebram linha no celular) */
+.cat-loja { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cat-loja .dia-btn { flex: 1 1 30%; min-height: 44px; font-size: 15px; padding: 0 4px; }
+/* Grade de cartões de item */
+.loja-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.loja-item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 6px 8px;
+  min-height: 132px;
+  background: rgba(var(--borda-rgb),.05);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  color: var(--texto);
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.loja-item:active { transform: scale(.97); }
+.loja-item b { font-size: 15px; line-height: 1.15; text-align: center; }
+.loja-item small { color: var(--suave); font-size: 13px; text-align: center; line-height: 1.15; }
+/* Item já comprado / equipado */
+.loja-item.tem { border-color: rgba(var(--borda-rgb),.6); }
+.loja-item.equipado { border-color: var(--ok); box-shadow: 0 0 8px rgba(53,224,138,.3); }
+/* Item bloqueado por requisito: mais apagado, com cadeado */
+.loja-item.trancado { opacity: .62; }
+/* Preço do item */
+.preco { font-family: var(--fonte-sistema); font-weight: 700; font-size: 13px; color: var(--cristal); white-space: nowrap; }
+.preco.caro { color: var(--suave); }
+/* Etiqueta no canto do cartão (EQUIPADO / ADQUIRIDO / cadeado) */
+.selo-item { position: absolute; top: -8px; right: 6px; padding: 0 5px; background: var(--janela); border: 1px solid currentColor; border-radius: 4px; font-family: var(--fonte-sistema); font-size: 9px; font-weight: 700; letter-spacing: .06em; line-height: 15px; }
+.selo-item.eq { color: var(--ok); }
+.selo-item.tem { color: var(--clara); }
+.selo-item.lock { color: var(--suave); display: flex; align-items: center; gap: 3px; }
+.selo-item.lock svg { width: 10px; height: 10px; }
+/* Miniatura do item (SVG 64×40) */
+.mini-item { display: block; width: 64px; height: 40px; overflow: visible; }
+.mini-item.grande { width: 128px; height: 80px; margin: 4px auto 8px; }
+/* Requisito do item (texto com cadeado) */
+.requisito { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--suave); font-size: 15px; }
+.requisito svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.requisito.ok { color: var(--ok); }
+/* Lista de itens do jogador ([ ITENS ]): uma linha por item, botão Equipar */
+.item-linha { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--linha); }
+.item-linha .mini-item { width: 48px; height: 30px; flex: 0 0 auto; }
+.item-linha > div { flex: 1; min-width: 0; }
+.item-linha b { font-size: 16px; }
+.item-linha small { display: block; color: var(--suave); font-size: 13px; }
+.item-linha .btn-mini { flex: 0 0 auto; }
+.item-linha .btn-mini.ativo { border-color: var(--ok); color: var(--ok); }
+/* Faixa de pré-visualização (tema/fundo/moldura aplicados por alguns segundos) */
+#previa-loja {
+  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  width: calc(100% - 24px); max-width: 456px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  background: rgba(5,7,13,.94);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  box-shadow: 0 0 14px var(--brilho);
+  font-size: 15px;
+}
+#previa-loja[hidden] { display: none; }
+#previa-loja span { flex: 1; min-width: 0; }
+#previa-loja b { font-family: var(--fonte-sistema); font-size: 12px; letter-spacing: .06em; color: var(--borda); display: block; }
+/* Emblema do perfil no Status (comprado na loja): fica à esquerda do nome */
+.perfil-nome { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.perfil-nome > div { min-width: 0; }
+.emblema-perfil { flex: 0 0 auto; width: 56px; height: 56px; color: var(--clara); filter: drop-shadow(0 0 5px var(--brilho)); overflow: visible; }
+.emblema-perfil .emb-letra { fill: var(--texto); stroke: none; font-family: var(--fonte-sistema); font-weight: 900; font-size: 15px; text-anchor: middle; }
+/* Emblema de coroa: dourado (é o mais raro) */
+.emblema-perfil.emb-coroa { color: var(--ouro); filter: drop-shadow(0 0 6px rgba(255,211,106,.55)); }
 </style>
 <!-- Efeitos visuais (holograma, fundo vivo, animações). Se faltar, o app funciona igual. -->
 <link rel="stylesheet" href="efeitos.css">
@@ -801,6 +976,9 @@ html[data-efeitos="leve"] .animar .g-ponto { animation: g-surgir .3s ease-out bo
   </div>
 </nav>
 
+<!-- Faixa da pré-visualização de itens da loja (aparece por alguns segundos) -->
+<div id="previa-loja" hidden></div>
+
 <!-- Camada de avisos do sistema (modal) -->
 <div id="overlay" class="oculto"><div id="modal" class="janela"></div></div>
 
@@ -823,7 +1001,8 @@ const CHAVE_ARMAZENAMENTO = 'sistemaTreino.dados';
 // v1 = missão genérica; v2 = plano semanal de treino (missão diária = treino do dia)
 // v3 = diário de cada dia (calendário da Evolução) e XP ganho por dia (gráfico de XP)
 // v4 = classe do jogador (perfil de atributos) e conquistas/medalhas (com sincronização retroativa)
-const VERSAO_DADOS = 4;
+// v5 = Cristais (moeda + extrato) e Loja do Sistema (itens cosméticos comprados e equipados)
+const VERSAO_DADOS = 5;
 // Teto de XP que os treinos podem render por dia (evita incentivar exagero)
 const TETO_XP_TREINO_DIA = 150;
 // XP de bônus por concluir toda a missão diária
@@ -1303,6 +1482,72 @@ const TIPOS_RECORDE = {
   min:   { nome: 'Tempo',        unidade: 'min' }
 };
 
+// ---------- CRISTAIS (moeda do sistema) ----------
+// REGRA DE OURO: Cristais só compram itens COSMÉTICOS (cores, fundo, molduras, efeitos).
+// Nada compra XP, pula missão, tira penalidade, dá medalha ou muda classe/atributos.
+// Também NÃO existe Cristal por volume de treino (XP bruto): ganhar é por marcos com limite
+// natural (1 missão por dia, 1 semana perfeita por semana, recordes com teto diário...).
+const CRISTAIS = {
+  missao: 10,          // missão diária concluída (uma por dia)
+  descanso: 5,         // atividade leve opcional do dia de descanso (bônus de descanso ativo)
+  semanaPerfeita: 30,  // semana (seg a dom) com todos os dias obrigatórios concluídos
+  penalidade: 5,       // missão de penalidade cumprida
+  nivel: 10,           // cada nível NOVO alcançado (nível que já foi pago não paga de novo)
+  recorde: 5,          // cada [NOVO RECORDE]...
+  recordesPorDia: 3    // ...com no máximo 3 recordes pagos por dia (não incentiva exagero)
+};
+// Cristais por medalha conquistada, conforme o tier. Medalha de rank (D..S) = rank novo (+50).
+const CRISTAIS_MEDALHA = { bronze: 10, prata: 20, ouro: 40, unico: 15, D: 50, C: 50, B: 50, A: 50, S: 50 };
+// Quantas linhas o extrato (livro de transações) guarda (as mais antigas saem)
+const LIMITE_EXTRATO = 200;
+
+// ---------- LOJA DO SISTEMA (só cosmética) ----------
+// Categorias: cada uma tem UM item equipado por vez e um item padrão grátis (preço 0)
+const CATEGORIAS_LOJA = {
+  tema:    { nome: 'Temas',    titulo: 'Tema de cor' },
+  fundo:   { nome: 'Fundos',   titulo: 'Fundo vivo' },
+  moldura: { nome: 'Molduras', titulo: 'Moldura das janelas' },
+  nivel:   { nome: 'Nível',    titulo: 'Efeito de subida de nível' },
+  emblema: { nome: 'Emblemas', titulo: 'Emblema do perfil' }
+};
+// Catálogo. valor = o que o CSS/efeitos.js entende (ex.: data-tema="violeta").
+//  req (opcional): requisito extra além do preço — { nivel: N } ou { medalha: 'id:tier' }
+//  cores (temas): [borda, tom claro, fundo da janela] para a miniatura; meta = cor da barra do navegador
+const CATALOGO_LOJA = [
+  // Temas de cor
+  { id: 'tema_azul', cat: 'tema', valor: 'azul', nome: 'Azul Sistema', preco: 0, desc: 'O azul original do sistema.', cores: ['#2f8cff', '#6fc3ff', '#0a1122'], meta: '#05070d' },
+  { id: 'tema_ciano', cat: 'tema', valor: 'ciano', nome: 'Ciano Glacial', preco: 120, desc: 'Azul-gelo, frio e limpo.', cores: ['#22d3ee', '#a5f3fc', '#071820'], meta: '#04090c' },
+  { id: 'tema_esmeralda', cat: 'tema', valor: 'esmeralda', nome: 'Esmeralda', preco: 160, desc: 'Verde-joia profundo.', cores: ['#1fc98a', '#8ff5c8', '#071a14'], meta: '#040a08' },
+  { id: 'tema_violeta', cat: 'tema', valor: 'violeta', nome: 'Violeta Arcano', preco: 220, desc: 'Roxo místico de interface antiga.', cores: ['#a46bff', '#d3b8ff', '#110c22'], meta: '#08060f' },
+  { id: 'tema_ambar', cat: 'tema', valor: 'ambar', nome: 'Âmbar Dourado', preco: 260, desc: 'Ouro quente, brilho de tesouro.', cores: ['#f5a524', '#ffd88a', '#1a1208'], meta: '#0b0805' },
+  { id: 'tema_carmesim', cat: 'tema', valor: 'carmesim', nome: 'Carmesim', preco: 320, desc: 'Rubi-magenta intenso (tom rosado: não se confunde com o vermelho da penalidade).', cores: ['#e5408f', '#ffa3cf', '#1a0a13'], meta: '#0b0508' },
+  { id: 'tema_aurora', cat: 'tema', valor: 'aurora', nome: 'Aurora', preco: 450, req: { medalha: 'semana:prata' }, desc: 'Tema especial: verde-água com reflexos violeta.', cores: ['#3ee6c8', '#c4a6ff', '#08141a'], meta: '#04080b' },
+  // Fundo vivo (canvas do modo Completo)
+  { id: 'fundo_particulas', cat: 'fundo', valor: 'particulas', nome: 'Poeira de luz', preco: 0, desc: 'Partículas subindo sobre a grade (o fundo original).' },
+  { id: 'fundo_grade', cat: 'fundo', valor: 'grade', nome: 'Horizonte digital', preco: 100, desc: 'Grade em perspectiva mais viva, com a linha do horizonte pulsando.' },
+  { id: 'fundo_constelacao', cat: 'fundo', valor: 'constelacao', nome: 'Constelação', preco: 180, desc: 'Pontos de luz que se ligam quando ficam perto.' },
+  { id: 'fundo_chuva', cat: 'fundo', valor: 'chuva', nome: 'Chuva de dados', preco: 250, desc: 'Colunas de caracteres do sistema caindo devagar.' },
+  { id: 'fundo_aneis', cat: 'fundo', valor: 'aneis', nome: 'Anéis de energia', preco: 320, req: { nivel: 10 }, desc: 'Ondas de energia que saem do centro da tela.' },
+  // Moldura das janelas
+  { id: 'moldura_hud', cat: 'moldura', valor: 'hud', nome: 'Cantos HUD', preco: 0, desc: 'Colchetes nos 4 cantos (a moldura original).' },
+  { id: 'moldura_minima', cat: 'moldura', valor: 'minima', nome: 'Mínima', preco: 80, desc: 'Só a borda fina, sem cantos: visual limpo.' },
+  { id: 'moldura_hex', cat: 'moldura', valor: 'hex', nome: 'Hexagonal', preco: 140, desc: 'Cantos chanfrados em diagonal.' },
+  { id: 'moldura_dupla', cat: 'moldura', valor: 'dupla', nome: 'Dupla', preco: 180, desc: 'Uma segunda borda fina por fora da janela.' },
+  { id: 'moldura_circuitos', cat: 'moldura', valor: 'circuitos', nome: 'Circuitos', preco: 240, desc: 'Trilhas de circuito com nós de energia nos cantos.' },
+  // Efeito de subida de nível (a cor acompanha o tema)
+  { id: 'nivel_explosao', cat: 'nivel', valor: 'explosao', nome: 'Explosão', preco: 0, desc: 'Anéis e faíscas em todas as direções (o efeito original).' },
+  { id: 'nivel_coluna', cat: 'nivel', valor: 'coluna', nome: 'Coluna de luz', preco: 150, desc: 'Um feixe de luz sobe atrás do aviso.' },
+  { id: 'nivel_onda', cat: 'nivel', valor: 'onda', nome: 'Onda de choque', preco: 220, desc: 'Uma onda larga atravessa a tela inteira.' },
+  { id: 'nivel_faiscas', cat: 'nivel', valor: 'faiscas', nome: 'Chuva de faíscas', preco: 300, req: { medalha: 'sequencia:bronze' }, desc: 'Faíscas caem do alto da tela.' },
+  // Emblema do perfil (Status, ao lado do nome)
+  { id: 'emblema_nenhum', cat: 'emblema', valor: 'nenhum', nome: 'Sem emblema', preco: 0, desc: 'Só o nome, como no começo.' },
+  { id: 'emblema_insignia', cat: 'emblema', valor: 'insignia', nome: 'Insígnia', preco: 100, desc: 'Hexágono com a inicial do seu nome.' },
+  { id: 'emblema_asas', cat: 'emblema', valor: 'asas', nome: 'Asas do sistema', preco: 280, req: { nivel: 10 }, desc: 'A insígnia ganha asas de luz.' },
+  { id: 'emblema_coroa', cat: 'emblema', valor: 'coroa', nome: 'Coroa de luz', preco: 600, req: { nivel: 20 }, desc: 'Insígnia dourada coroada (rank C em diante).' }
+];
+// Tempo (segundos) que a pré-visualização de um item fica aplicada
+const SEGUNDOS_PREVIA = 8;
+
 
 /* =====================================================================
    SEÇÃO 2 — UTILITÁRIOS (datas locais, números, texto)
@@ -1381,6 +1626,16 @@ function esc(texto) {
 // acesa = true pinta em laranja com brilho; false = chama apagada (sequência 0).
 function ICONE_CHAMA(acesa) {
   return `<svg class="icone-chama${acesa ? ' acesa' : ''}" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21.5c-4 0-6.8-2.7-6.8-6.4 0-3.5 2.5-5.6 3.7-8.8.4 2.1 1.5 3.4 2.8 3.9.2-3.2 1.4-6 3.8-7.7-.4 3.4 3.5 5.9 3.5 10.9 0 4.9-2.9 8.1-7 8.1z"/><path d="M12 21.5c-1.7 0-2.9-1.2-2.9-2.8 0-1.7 1.4-2.6 2.1-4.2 1 1.3 3.6 2.1 3.6 4.3 0 1.6-1.1 2.7-2.8 2.7z"/></svg>`;
+}
+
+// Ícone do Cristal (moeda do sistema): um cristal lapidado em SVG, na cor --cristal
+function ICONE_CRISTAL() {
+  return `<svg class="icone-cristal" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2.5l7 7.2-7 11.8-7-11.8z"/><path d="M5 9.7h14M12 2.5L9.3 9.7 12 21.5l2.7-11.8z" fill="none"/></svg>`;
+}
+
+// Ícone de cadeado (item da loja com requisito ainda não cumprido)
+function ICONE_CADEADO() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 }
 
 // Gera um id curto e único o suficiente para registros locais
@@ -1462,8 +1717,31 @@ function estadoPadrao() {
     // Medalhas conquistadas: "id:tier" -> { data, retro (veio da sincronização), t (ordem) }.
     // O jogador novo já começa com a medalha "Sistema ativado" (que concede o título Iniciante).
     conquistas: { 'ativado:unico': { data: hoje, retro: false, t: Date.now() } },
-    conquistasSync: false        // true = conceder em silêncio o que o histórico comprova (dados antigos)
+    conquistasSync: false,       // true = conceder em silêncio o que o histórico comprova (dados antigos)
+    moedas: moedasPadrao(1),     // Cristais: saldo, extrato e contadores que evitam pagar em dobro
+    moedasSync: false,           // true = calcular o "tesouro" retroativo (dados de antes da v5)
+    loja: lojaPadrao()           // itens cosméticos comprados e o equipado de cada categoria
   };
+}
+
+// Cristais de um jogador sem nada (nivelPago = maior nível que já rendeu Cristais)
+//  saldo: Cristais disponíveis · extrato: [{ data, motivo, valor }] (mais novo primeiro)
+//  ultimaSemanaPaga: segunda-feira da última semana perfeita paga ('' = nenhuma)
+//  recordesDia: recordes pagos hoje (teto diário de CRISTAIS.recordesPorDia)
+function moedasPadrao(nivelPago) {
+  return { saldo: 0, extrato: [], nivelPago, ultimaSemanaPaga: '', recordesDia: { data: '', qtd: 0 } };
+}
+
+// Loja vazia: nada comprado e o item padrão (grátis) equipado em cada categoria
+function lojaPadrao() {
+  const equipados = {};
+  for (const cat of Object.keys(CATEGORIAS_LOJA)) equipados[cat] = padraoDaCategoria(cat).id;
+  return { comprados: [], equipados };
+}
+
+// Item padrão (grátis) de uma categoria da loja
+function padraoDaCategoria(cat) {
+  return CATALOGO_LOJA.find(i => i.cat === cat && i.preco === 0);
 }
 
 // Classe vazia (ainda não despertou)
@@ -1496,6 +1774,7 @@ let evoExercicio = null;     // recorde (chave "nome|tipo") escolhido no gráfic
 let evoPeriodo = 'tudo';     // período do gráfico do exercício: '90' dias ou 'tudo'
 let evoAnimar = false;       // anima gráficos/calendário no próximo desenho (só ao abrir a aba ou trocar opção)
 let invFiltro = 'todas';     // Inventário: filtro da coleção de medalhas ('todas', 'ganhas' ou 'faltando')
+let lojaCat = 'tema';        // Inventário: categoria aberta na Loja do Sistema
 
 
 /* =====================================================================
@@ -1580,7 +1859,49 @@ function migrar(d) {
   // Contador novo (cronômetro do HIIT levado até o fim); dados antigos começam em 0
   resultado.estatisticas.hiitCronometro = Math.max(0, Math.round(Number(resultado.estatisticas.hiitCronometro) || 0));
   resultado.estatisticas.recordesBatidos = Math.max(0, Math.round(Number(resultado.estatisticas.recordesBatidos) || 0));
+  // v4 -> v5: Cristais e Loja. Dados antigos começam com saldo 0 e o "tesouro" retroativo
+  // (missões concluídas + medalhas já conquistadas) é creditado UMA vez, com um único aviso,
+  // na primeira verificação (moedasSync). O nível atual não rende Cristais retroativos.
+  const temMoedas = d.moedas && typeof d.moedas === 'object' && !Array.isArray(d.moedas);
+  resultado.moedasSync = d.versao < 5 || !temMoedas || d.moedasSync === true;
+  resultado.moedas = limparMoedas(temMoedas && !resultado.moedasSync ? d.moedas : null, nivelDoXp(resultado.jogador.xpTotal).nivel);
+  resultado.loja = limparLoja(d.loja);
   return resultado;
+}
+
+// Valida os Cristais salvos (números inteiros não negativos, extrato com data/motivo/valor)
+function limparMoedas(bruto, nivelAtual) {
+  const limpo = moedasPadrao(nivelAtual);
+  if (!bruto || typeof bruto !== 'object') return limpo;
+  const inteiro = v => Math.max(0, Math.round(Number(v) || 0));
+  const data = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+  limpo.saldo = inteiro(bruto.saldo);
+  // Extrato: só linhas válidas, no máximo LIMITE_EXTRATO
+  limpo.extrato = (Array.isArray(bruto.extrato) ? bruto.extrato : [])
+    .filter(x => x && typeof x === 'object' && data(x.data) && Number.isFinite(Number(x.valor)))
+    .slice(0, LIMITE_EXTRATO)
+    .map(x => ({ data: x.data, motivo: String(x.motivo ?? '').slice(0, 60), valor: Math.round(Number(x.valor)) }));
+  // Maior nível já pago: nunca abaixo do nível atual (subir de novo um nível perdido não paga)
+  limpo.nivelPago = Math.max(nivelAtual, inteiro(bruto.nivelPago));
+  limpo.ultimaSemanaPaga = data(bruto.ultimaSemanaPaga);
+  const rd = bruto.recordesDia;
+  if (rd && typeof rd === 'object' && data(rd.data)) limpo.recordesDia = { data: rd.data, qtd: inteiro(rd.qtd) };
+  return limpo;
+}
+
+// Valida a loja: só ids do catálogo; o equipado precisa ser da categoria certa e estar comprado
+// (ou ser o padrão grátis). Qualquer coisa estranha volta para o padrão da categoria.
+function limparLoja(bruto) {
+  const limpo = lojaPadrao();
+  if (!bruto || typeof bruto !== 'object') return limpo;
+  const comprados = Array.isArray(bruto.comprados) ? bruto.comprados : [];
+  limpo.comprados = [...new Set(comprados.filter(id => { const it = itemLoja(id); return it && it.preco > 0; }))];
+  const eq = bruto.equipados && typeof bruto.equipados === 'object' ? bruto.equipados : {};
+  for (const cat of Object.keys(CATEGORIAS_LOJA)) {
+    const it = itemLoja(eq[cat]);
+    if (it && it.cat === cat && (it.preco === 0 || limpo.comprados.includes(it.id))) limpo.equipados[cat] = it.id;
+  }
+  return limpo;
 }
 
 // Valida a classe salva (id conhecido e datas AAAA-MM-DD); qualquer coisa estranha vira "sem classe"
@@ -1715,6 +2036,8 @@ function importarArquivo(arquivo) {
     verificarTitulos();
     salvar();
     aplicarEfeitos();    // usa o modo de efeitos que veio no backup
+    encerrarPrevia(false);
+    aplicarCosmeticos(); // tema, fundo, moldura e efeito de nível do backup
     renderizar();
     mostrarAviso({ titulo: '[BACKUP RESTAURADO]', tipo: 'sucesso', html: '<p>Dados importados com sucesso.</p>' });
   };
@@ -1816,12 +2139,15 @@ function ganharXp(qtd) {
   if (depois.nivel > antes.nivel) {
     const rankAntes = rankDoNivel(antes.nivel);
     const rankDepois = rankDoNivel(depois.nivel);
+    // Cristais só pelos níveis NUNCA alcançados antes (recuperar um nível perdido não paga)
+    const cristais = pagarNivel(depois.nivel);
     // 1) Aviso de nível: o número grande "conta" do nível antigo até o novo (data-fx-de)
     mostrarAviso({
       titulo: '[NÍVEL AUMENTOU]',
       tipo: 'nivel',
       html: `<div class="nivel-anim" data-fx-de="${antes.nivel}">${depois.nivel}</div>
              <p class="voz ouro" style="text-align:center">Nível ${antes.nivel} → ${depois.nivel}</p>
+             ${linhaCristais(cristais)}
              <p class="suave" style="text-align:center">Próximo nível: ${depois.xpNecessario} XP</p>`,
       botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
     });
@@ -1889,14 +2215,23 @@ function processarConquistas() {
   const classeAntes = JSON.stringify(estado.classe);
   atualizarClasse(); // a classe vem antes: a medalha "Classe despertada" depende dela
   const r = concederConquistas(sincronizar);
+  const saldoAntes = estado.moedas.saldo;
+  // Cristais das medalhas novas (linha no próprio aviso de conquista). Com o tesouro retroativo
+  // pendente (dados de antes da v5), as medalhas entram no tesouro e não são pagas aqui.
+  const cristaisMedalhas = estado.moedasSync ? 0 : pagarMedalhas(r.novas);
   if (sincronizar) {
     // Dados antigos: um único aviso-resumo com tudo que o histórico já comprovava
     estado.conquistasSync = false;
-    if (r.novas.length) avisoConquistas(r.novas, r.titulos, true);
+    if (r.novas.length) avisoConquistas(r.novas, r.titulos, true, cristaisMedalhas);
   } else if (r.novas.length) {
-    avisoConquistas(r.novas, r.titulos, false);
+    avisoConquistas(r.novas, r.titulos, false, cristaisMedalhas);
   }
-  const mudou = sincronizar || r.novas.length > 0 || r.silenciosas > 0 || JSON.stringify(estado.classe) !== classeAntes;
+  // Tesouro retroativo (uma vez só, com um único aviso), depois das medalhas sincronizadas
+  const tesouro = estado.moedasSync;
+  if (tesouro) sincronizarTesouro();
+  // Reserva: semana perfeita que não foi paga na conclusão da missão (paga em silêncio, vai ao extrato)
+  pagarSemanaPerfeita();
+  const mudou = sincronizar || tesouro || estado.moedas.saldo !== saldoAntes || r.novas.length > 0 || r.silenciosas > 0 || JSON.stringify(estado.classe) !== classeAntes;
   if (mudou) {
     salvar();
     renderizar();
@@ -2251,7 +2586,8 @@ function ultimasMedalhas(qtd) {
 
 // Aviso de medalhas novas: [CONQUISTA DESBLOQUEADA] (uma), [CONQUISTAS DESBLOQUEADAS] (várias,
 // agrupadas num aviso só) ou [CONQUISTAS SINCRONIZADAS] (resumo da migração de dados antigos)
-function avisoConquistas(novas, titulos, sincronizacao) {
+// cristais (opcional) = Cristais pagos por essas medalhas (linha "+N Cristais" no aviso)
+function avisoConquistas(novas, titulos, sincronizacao, cristais = 0) {
   const nomesTitulos = titulos.map(id => (TITULOS.find(t => t.id === id) || {}).nome).filter(Boolean);
   const linhaTitulos = nomesTitulos.length
     ? `<p class="voz ouro" style="text-align:center">Título${nomesTitulos.length > 1 ? 's' : ''} concedido${nomesTitulos.length > 1 ? 's' : ''}: ${nomesTitulos.map(n => `« ${esc(n)} »`).join(' ')}</p>` : '';
@@ -2273,10 +2609,392 @@ function avisoConquistas(novas, titulos, sincronizacao) {
   mostrarAviso({
     titulo: sincronizacao ? '[CONQUISTAS SINCRONIZADAS]' : (novas.length === 1 ? '[CONQUISTA DESBLOQUEADA]' : '[CONQUISTAS DESBLOQUEADAS]'),
     tipo: 'conquista',
-    html: `${html}${linhaTitulos}<p class="suave" style="text-align:center">Veja a coleção no Inventário.</p>`,
+    html: `${html}${linhaTitulos}${linhaCristais(cristais)}<p class="suave" style="text-align:center">Veja a coleção no Inventário.</p>`,
     botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
   });
   vibrar([50, 40, 50, 40, 120]);
+}
+
+
+/* =====================================================================
+   SEÇÃO 5C — CRISTAIS (MOEDA) E LOJA DO SISTEMA (SÓ COSMÉTICA)
+   ===================================================================== */
+
+// ---------- Cristais: ganhar e registrar ----------
+
+// Soma Cristais ao saldo e escreve a linha no extrato. Devolve quanto foi ganho (0 = nada).
+function ganharCristais(qtd, motivo) {
+  const n = Math.max(0, Math.round(Number(qtd) || 0));
+  if (!n) return 0;
+  estado.moedas.saldo += n;
+  registrarExtrato(motivo, n);
+  return n;
+}
+
+// Escreve uma linha no extrato (mais nova primeiro) e corta o excesso do fim
+function registrarExtrato(motivo, valor) {
+  const ext = estado.moedas.extrato;
+  ext.unshift({ data: estado.dia.data, motivo: String(motivo || '').slice(0, 60), valor: Math.round(valor) });
+  if (ext.length > LIMITE_EXTRATO) ext.length = LIMITE_EXTRATO;
+}
+
+// Linha "+N Cristais" usada DENTRO dos avisos de recompensa (nunca um aviso só para moeda)
+function linhaCristais(qtd, texto = '') {
+  if (!(qtd > 0)) return '';
+  return `<p class="voz cristal">${ICONE_CRISTAL()} +${qtd} Cristais${texto ? ` · ${esc(texto)}` : ''}</p>`;
+}
+
+// Cristais que uma medalha rende (a "Sistema ativado" é só a boas-vindas: não rende)
+function cristaisDaMedalha(c, t) {
+  if (c.id === 'ativado') return 0;
+  return CRISTAIS_MEDALHA[t] || 0;
+}
+
+// Paga as medalhas novas (uma linha de extrato por medalha). Devolve o total.
+function pagarMedalhas(novas) {
+  let total = 0;
+  for (const n of novas) total += ganharCristais(cristaisDaMedalha(n.c, n.tier.t), `Medalha: ${nomeMedalha(n.c, n.tier.t)}`);
+  return total;
+}
+
+// A semana (seg a dom) que começa em "seg" já está perfeita? Todos os dias NÃO-descanso
+// do plano até hoje com missão concluída (mesma regra da medalha "Semana perfeita").
+function semanaPerfeita(seg) {
+  const e = estado;
+  const hoje = e.dia.data;
+  const obrigatorios = [0, 1, 2, 3, 4, 5, 6].filter(i => e.plano[i] && e.plano[i].tipo !== 'descanso');
+  if (!obrigatorios.length) return false;
+  const missaoNoDia = d => e.diario[d] === 'missao' || (d === hoje && e.dia.concluida);
+  const datas = obrigatorios.map(dow => somarDias(seg, (dow + 6) % 7)); // segunda = +0 ... domingo = +6
+  return datas.every(d => d <= hoje && missaoNoDia(d));
+}
+
+// Paga a semana perfeita da semana ATUAL (só uma vez por semana). Só a semana atual conta:
+// mudar o plano não transforma semanas antigas em Cristais. Devolve o que foi pago.
+function pagarSemanaPerfeita() {
+  const m = estado.moedas;
+  const seg = inicioSemana(estado.dia.data);
+  if (m.ultimaSemanaPaga === seg || !semanaPerfeita(seg)) return 0;
+  m.ultimaSemanaPaga = seg;
+  return ganharCristais(CRISTAIS.semanaPerfeita, `Semana perfeita (${dataCurta(seg)})`);
+}
+
+// Paga os níveis NOVOS (acima do maior nível já pago). Perder XP ao excluir um registro e
+// subir de novo não paga outra vez. Devolve o que foi pago.
+function pagarNivel(nivelNovo) {
+  const m = estado.moedas;
+  if (nivelNovo <= m.nivelPago) return 0;
+  const qtd = nivelNovo - m.nivelPago;
+  m.nivelPago = nivelNovo;
+  return ganharCristais(qtd * CRISTAIS.nivel, qtd > 1 ? `Níveis até ${nivelNovo}` : `Nível ${nivelNovo}`);
+}
+
+// Paga recordes novos, com teto diário (CRISTAIS.recordesPorDia). Devolve o que foi pago.
+function pagarRecordes(qtd) {
+  const m = estado.moedas;
+  const hoje = estado.dia.data;
+  if (m.recordesDia.data !== hoje) m.recordesDia = { data: hoje, qtd: 0 };
+  const cabe = Math.max(0, Math.min(qtd, CRISTAIS.recordesPorDia - m.recordesDia.qtd));
+  if (!cabe) return 0;
+  m.recordesDia.qtd += cabe;
+  return ganharCristais(cabe * CRISTAIS.recorde, cabe > 1 ? `${cabe} recordes` : 'Novo recorde');
+}
+
+// Tesouro retroativo (dados de antes da v5): credita UMA vez as missões concluídas que o
+// diário/histórico comprovam e as medalhas já conquistadas, com um único aviso.
+function sincronizarTesouro() {
+  const e = estado;
+  e.moedasSync = false;
+  // 1) Missões: datas distintas com missão concluída (diário + registros automáticos da missão)
+  const datas = new Set();
+  for (const [d, sit] of Object.entries(e.diario)) if (sit === 'missao') datas.add(d);
+  for (const t of e.treinos) if (t && t.origem === 'missao' && typeof t.data === 'string') datas.add(t.data);
+  if (e.dia.concluida) datas.add(e.dia.data);
+  let deMissoes = 0;
+  for (const d of datas) deMissoes += ehDiaDescanso(d) ? CRISTAIS.descanso : CRISTAIS.missao;
+  // O contador de missões pode ter missões antigas sem data (modo personalizado antigo)
+  const semData = Math.max(0, (Number(e.estatisticas.missoesConcluidas) || 0) - datas.size);
+  deMissoes += semData * CRISTAIS.missao;
+  const qtdMissoes = datas.size + semData;
+  // 2) Medalhas já conquistadas (inclusive as que a sincronização de conquistas acabou de dar)
+  let deMedalhas = 0;
+  let qtdMedalhas = 0;
+  for (const c of CONQUISTAS) {
+    for (const tier of c.tiers) {
+      if (!e.conquistas[`${c.id}:${tier.t}`]) continue;
+      const v = cristaisDaMedalha(c, tier.t);
+      if (v > 0) { deMedalhas += v; qtdMedalhas++; }
+    }
+  }
+  // O nível atual vira o "já pago" (o tesouro não paga níveis antigos)
+  e.moedas.nivelPago = Math.max(e.moedas.nivelPago, nivelDoXp(e.jogador.xpTotal).nivel);
+  ganharCristais(deMissoes, `Tesouro: ${qtdMissoes} missão(ões) concluída(s)`);
+  ganharCristais(deMedalhas, `Tesouro: ${qtdMedalhas} medalha(s)`);
+  const total = deMissoes + deMedalhas;
+  if (total > 0) {
+    mostrarAviso({
+      titulo: '[TESOURO SINCRONIZADO]',
+      tipo: 'conquista',
+      html: `<div class="saldo-cristais">${ICONE_CRISTAL()}<b data-fx-de="0">${total}</b></div>
+        <p class="voz cristal" style="text-align:center">+${total} Cristais pelo que você já conquistou.</p>
+        <p class="suave" style="text-align:center">${qtdMissoes} missão(ões) concluída(s): +${deMissoes} · ${qtdMedalhas} medalha(s): +${deMedalhas}</p>
+        <p class="suave" style="text-align:center">Cristais compram só itens cosméticos na Loja do Sistema (Inventário).</p>`,
+      botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
+    });
+  }
+  return total;
+}
+
+// ---------- Loja: catálogo, posse e requisitos ----------
+
+// Item do catálogo pelo id (null se não existir)
+function itemLoja(id) {
+  return CATALOGO_LOJA.find(i => i.id === id) || null;
+}
+
+// O jogador tem o item? (padrão grátis = sempre tem)
+function temItem(id) {
+  const it = itemLoja(id);
+  return !!it && (it.preco === 0 || estado.loja.comprados.includes(id));
+}
+
+// Texto do requisito extra de um item (ex.: "Nível 10 (rank D)")
+function textoRequisito(req) {
+  if (!req) return '';
+  if (req.nivel) return `Nível ${req.nivel} (rank ${rankDoNivel(req.nivel)})`;
+  if (req.medalha) {
+    const [id, t] = req.medalha.split(':');
+    const c = CONQUISTAS.find(x => x.id === id);
+    return c ? `Medalha « ${nomeMedalha(c, t)} »` : 'Medalha especial';
+  }
+  return '';
+}
+
+// O requisito extra do item já foi cumprido? (item sem requisito = cumprido)
+function requisitoCumprido(it) {
+  const req = it && it.req;
+  if (!req) return true;
+  if (req.nivel) return nivelDoXp(estado.jogador.xpTotal).nivel >= req.nivel;
+  if (req.medalha) return !!estado.conquistas[req.medalha];
+  return true;
+}
+
+// Item que está valendo agora numa categoria: a pré-visualização (se houver) ou o equipado
+function itemEfetivo(cat) {
+  if (previa && previa.cat === cat) return itemLoja(previa.id);
+  return itemLoja(estado.loja.equipados[cat]) || padraoDaCategoria(cat);
+}
+
+// Aplica o visual equipado: tema (data-tema), moldura e efeito de nível no <html>, cor da
+// barra do navegador e o fundo vivo. O canvas relê as cores SÓ aqui (não a cada quadro).
+function aplicarCosmeticos() {
+  const html = document.documentElement;
+  const tema = itemEfetivo('tema');
+  html.dataset.tema = tema.valor;
+  html.dataset.moldura = itemEfetivo('moldura').valor;
+  html.dataset.efeitoNivel = itemEfetivo('nivel').valor;
+  // Cor da barra do navegador/sistema acompanha o fundo do tema
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta && tema.meta) meta.setAttribute('content', tema.meta);
+  fx('definirFundo', itemEfetivo('fundo').valor);
+  fx('atualizarTema');
+}
+
+// ---------- Loja: pré-visualização temporária ----------
+let previa = null;        // { id, cat, fim } enquanto um item está sendo pré-visualizado
+let timerPrevia = 0;      // relógio que atualiza a contagem e encerra a prévia
+
+// Aplica um item por alguns segundos (tema, fundo ou moldura) com uma faixa de contagem
+function iniciarPrevia(id) {
+  const it = itemLoja(id);
+  if (!it) return;
+  // Efeito de nível: a prévia é um aviso de nível "de mentira" com o efeito escolhido
+  if (it.cat === 'nivel') {
+    const nivel = nivelDoXp(estado.jogador.xpTotal).nivel;
+    mostrarAviso({
+      titulo: '[PRÉ-VISUALIZAÇÃO]',
+      tipo: 'nivel',
+      classe: `efeito-nivel-${it.valor}`, // o efeitos.js lê esta classe para escolher o efeito
+      html: `<div class="nivel-anim">${nivel}</div>
+             <p class="voz ouro" style="text-align:center">${esc(it.nome)}</p>
+             <p class="suave" style="text-align:center">${estado.efeitos === 'completo' ? 'Assim será a sua próxima subida de nível.' : 'O efeito completo só aparece no modo de efeitos Completo (Sistema).'}</p>`,
+      botoes: [{ texto: 'Fechar', valor: true, classe: 'primario' }]
+    });
+    return;
+  }
+  encerrarPrevia(false);
+  previa = { id: it.id, cat: it.cat, fim: Date.now() + SEGUNDOS_PREVIA * 1000 };
+  aplicarCosmeticos();
+  atualizarFaixaPrevia();
+  timerPrevia = setInterval(atualizarFaixaPrevia, 250);
+}
+
+// Atualiza a faixa "[PRÉ-VISUALIZAÇÃO] Nome · Ns" e encerra quando o tempo acaba
+function atualizarFaixaPrevia() {
+  const faixa = document.getElementById('previa-loja');
+  if (!previa || !faixa) return;
+  const resta = Math.ceil((previa.fim - Date.now()) / 1000);
+  if (resta <= 0) { encerrarPrevia(true); return; }
+  const it = itemLoja(previa.id);
+  // Fundo vivo só existe no modo Completo: avisa em vez de mostrar uma tela igual
+  const nota = it.cat === 'fundo' && estado.efeitos !== 'completo' ? ' (fundo vivo só no modo Completo)' : '';
+  faixa.innerHTML = `<span><b>[PRÉ-VISUALIZAÇÃO]</b>${esc(it.nome)}${esc(nota)} · ${resta}s</span>
+    <button class="btn-mini" data-acao="previa-fim">Encerrar</button>`;
+  faixa.hidden = false;
+}
+
+// Termina a pré-visualização e volta ao visual equipado
+function encerrarPrevia(reaplicar = true) {
+  clearInterval(timerPrevia);
+  timerPrevia = 0;
+  const tinha = !!previa;
+  previa = null;
+  const faixa = document.getElementById('previa-loja');
+  if (faixa) { faixa.hidden = true; faixa.innerHTML = ''; }
+  if (tinha && reaplicar) aplicarCosmeticos();
+}
+
+// ---------- Loja: comprar e equipar ----------
+
+// Equipa um item que o jogador tem (um por categoria) e aplica na hora
+function equiparItem(id) {
+  const it = itemLoja(id);
+  if (!it || !temItem(id)) return;
+  estado.loja.equipados[it.cat] = it.id;
+  if (previa && previa.cat === it.cat) encerrarPrevia(false);
+  salvar();
+  aplicarCosmeticos();
+  renderizar();
+}
+
+// Compra um item: confere posse, requisito e saldo, pede confirmação e desconta os Cristais
+async function comprarItem(id) {
+  const it = itemLoja(id);
+  if (!it || temItem(id)) return;
+  if (!requisitoCumprido(it)) {
+    mostrarAviso({ titulo: '[ITEM BLOQUEADO]', tipo: 'alerta', html: `<p>Requer: ${esc(textoRequisito(it.req))}.</p>` });
+    return;
+  }
+  const saldo = estado.moedas.saldo;
+  if (saldo < it.preco) {
+    mostrarAviso({ titulo: '[CRISTAIS INSUFICIENTES]', tipo: 'alerta', html: `<p>${esc(it.nome)} custa <b>${it.preco}</b> Cristais. Saldo: <b>${saldo}</b> (faltam ${it.preco - saldo}).</p>` });
+    return;
+  }
+  // Confirmação (janela normal, não vermelha: comprar não é perigoso)
+  const ok = await mostrarAviso({
+    titulo: '[CONFIRMAR COMPRA]',
+    html: `${miniaturaItem(it, true)}
+      <p style="text-align:center"><b>${esc(it.nome)}</b> — ${esc(CATEGORIAS_LOJA[it.cat].titulo)}</p>
+      <p class="voz cristal" style="text-align:center">${ICONE_CRISTAL()} ${saldo} → ${saldo - it.preco}</p>
+      <p class="suave" style="text-align:center">Item só visual: não muda XP, missões, medalhas nem atributos.</p>`,
+    botoes: [{ texto: 'Cancelar', valor: false, classe: 'secundario' }, { texto: `Comprar (${it.preco})`, valor: true, classe: 'primario' }]
+  });
+  // Confere de novo depois da confirmação (nada mudou enquanto a janela estava aberta?)
+  if (!ok || temItem(id) || estado.moedas.saldo < it.preco || !requisitoCumprido(it)) return;
+  estado.moedas.saldo -= it.preco;
+  estado.loja.comprados.push(it.id);
+  registrarExtrato(`Compra: ${it.nome}`, -it.preco);
+  salvar();
+  renderizar();
+  vibrar([40, 30, 80]);
+  const equipar = await mostrarAviso({
+    titulo: '[ITEM ADQUIRIDO]',
+    tipo: 'sucesso',
+    html: `${miniaturaItem(it, true)}
+      <p class="voz ok" style="text-align:center">${esc(it.nome)} foi para [ ITENS ].</p>
+      <p class="suave" style="text-align:center">Saldo: ${estado.moedas.saldo} Cristais.</p>`,
+    botoes: [{ texto: 'Depois', valor: false, classe: 'secundario' }, { texto: 'Equipar agora', valor: true, classe: 'primario' }]
+  });
+  if (equipar) equiparItem(it.id);
+}
+
+// Janela de detalhe de um item da loja (miniatura, descrição, preço, requisito e ações)
+async function abrirItemLoja(id) {
+  const it = itemLoja(id);
+  if (!it) return;
+  const tem = temItem(id);
+  const equipado = estado.loja.equipados[it.cat] === id;
+  const reqOk = requisitoCumprido(it);
+  const saldo = estado.moedas.saldo;
+  // Linha de preço / situação
+  let situacao;
+  if (equipado) situacao = '<p class="voz ok" style="text-align:center">[EQUIPADO]</p>';
+  else if (tem) situacao = '<p class="voz" style="text-align:center">Você já tem este item.</p>';
+  else situacao = `<p class="voz cristal" style="text-align:center">${ICONE_CRISTAL()} ${it.preco} Cristais <span class="suave">(saldo: ${saldo})</span></p>`;
+  const linhaReq = it.req ? `<p class="requisito ${reqOk ? 'ok' : ''}">${reqOk ? '✓' : ICONE_CADEADO()} Requer: ${esc(textoRequisito(it.req))}</p>` : '';
+  // Motivo de não poder comprar (aparece no lugar do botão Comprar)
+  let motivo = '';
+  if (!tem && !reqOk) motivo = '<p class="suave" style="text-align:center">Cumpra o requisito para liberar a compra.</p>';
+  else if (!tem && saldo < it.preco) motivo = `<p class="suave" style="text-align:center">Faltam ${it.preco - saldo} Cristais.</p>`;
+  // Botões conforme a situação
+  const botoes = [{ texto: 'Fechar', valor: 'fechar', classe: 'secundario' }];
+  if (!equipado && it.cat !== 'emblema') botoes.push({ texto: 'Prévia', valor: 'previa', classe: '' });
+  if (tem && !equipado) botoes.push({ texto: 'Equipar', valor: 'equipar', classe: 'primario' });
+  if (!tem && reqOk && saldo >= it.preco) botoes.push({ texto: 'Comprar', valor: 'comprar', classe: 'primario' });
+  const r = await mostrarAviso({
+    titulo: `[ ${CATEGORIAS_LOJA[it.cat].titulo.toUpperCase()} ]`,
+    html: `${miniaturaItem(it, true)}
+      <p class="med-aviso-nome" style="color:var(--texto)">${esc(it.nome)}</p>
+      <p style="text-align:center">${esc(it.desc)}</p>
+      ${situacao}${linhaReq}${motivo}`,
+    botoes
+  });
+  if (r === 'previa') iniciarPrevia(id);
+  else if (r === 'equipar') equiparItem(id);
+  else if (r === 'comprar') comprarItem(id);
+}
+
+// ---------- Loja: desenhos (miniaturas e emblema do perfil) ----------
+
+// Emblema do perfil (SVG 56×56) com a inicial do nome. valor = 'insignia' | 'asas' | 'coroa'
+function svgEmblemaPerfil(valor, letra) {
+  if (!valor || valor === 'nenhum') return '';
+  const hex = 'M28 9l15 8.6v17.3L28 43.5 13 34.9V17.6z';
+  const interno = 'M28 14l10.6 6.1v12.2L28 38.4l-10.6-6.1V20.1z';
+  const asas = valor === 'asas' || valor === 'coroa'
+    ? '<path d="M12.5 21C7 20 3.5 16 2 11c4.5 2.5 8 3 11 3"/><path d="M12.5 27c-5 .3-9-2-11.5-6 4.5 1.5 8 1.5 11 .5"/><path d="M43.5 21c5.5-1 9-5 10.5-10-4.5 2.5-8 3-11 3"/><path d="M43.5 27c5 .3 9-2 11.5-6-4.5 1.5-8 1.5-11 .5"/>' : '';
+  const coroa = valor === 'coroa' ? '<path d="M19 8.5l3-5.5 3 3.5 3-5 3 5 3-3.5 3 5.5" fill="currentColor" fill-opacity=".25"/>' : '';
+  return `<svg class="emblema-perfil emb-${esc(valor)}" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    ${asas}${coroa}<path d="${hex}" fill="currentColor" fill-opacity=".12"/><path d="${interno}" opacity=".55"/>
+    <text x="28" y="31.5" class="emb-letra">${esc(letra)}</text></svg>`;
+}
+
+// Miniatura SVG (64×40) de um item da loja; grande = versão do detalhe (128×80)
+function miniaturaItem(it, grande = false) {
+  const cls = `mini-item${grande ? ' grande' : ''}`;
+  const abre = `<svg class="${cls}" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true" focusable="false" style="color:var(--clara)">`;
+  if (it.cat === 'emblema') {
+    if (it.valor === 'nenhum') return `${abre}<text x="32" y="25" fill="var(--texto)" stroke="none" font-size="13" text-anchor="middle" font-family="Rajdhani, sans-serif" font-weight="700">Nome</text></svg>`;
+    return `<div class="${cls}" style="display:flex;justify-content:center">${svgEmblemaPerfil(it.valor, (estado.jogador.nome || 'J').trim().charAt(0).toUpperCase() || 'J')}</div>`;
+  }
+  if (it.cat === 'tema') {
+    const [borda, clara, janela] = it.cores;
+    return `<svg class="${cls}" viewBox="0 0 64 40" aria-hidden="true" focusable="false">
+      <rect x="2" y="2" width="60" height="36" rx="4" fill="${janela}" stroke="${borda}" stroke-width="2"/>
+      <rect x="9" y="9" width="30" height="3" rx="1.5" fill="${borda}"/>
+      <rect x="9" y="27" width="46" height="5" rx="2.5" fill="#0b1630"/><rect x="9" y="27" width="32" height="5" rx="2.5" fill="${clara}"/>
+      <circle cx="49" cy="14" r="5" fill="${clara}" opacity=".85"/></svg>`;
+  }
+  const desenhos = {
+    // Fundos vivos
+    particulas: '<path d="M2 34h60M14 28l-8 10M50 28l8 10M32 28v10" opacity=".4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="26" cy="7" r="1" fill="currentColor"/><circle cx="40" cy="15" r="1.8" fill="currentColor"/><circle cx="52" cy="8" r="1.1" fill="currentColor"/><circle cx="20" cy="20" r="1.2" fill="currentColor"/>',
+    grade: '<path d="M2 16h60"/><path d="M32 16L32 38M24 16L8 38M40 16L56 38M16 16L-8 38M48 16L72 38" opacity=".7"/><path d="M4 21h56M2 28h60M0 37h64" opacity=".5"/>',
+    constelacao: '<path d="M8 30L20 12 36 20 50 8 58 26 36 20M20 12L8 30 30 34 36 20" opacity=".6"/><circle cx="8" cy="30" r="2" fill="currentColor"/><circle cx="20" cy="12" r="2" fill="currentColor"/><circle cx="36" cy="20" r="2" fill="currentColor"/><circle cx="50" cy="8" r="2" fill="currentColor"/><circle cx="58" cy="26" r="2" fill="currentColor"/><circle cx="30" cy="34" r="2" fill="currentColor"/>',
+    chuva: '<path d="M10 4v8M10 16v4M22 10v12M22 26v4M34 2v6M34 12v14M46 8v10M46 22v6M56 4v16" stroke-dasharray="2 2"/>',
+    aneis: '<circle cx="32" cy="20" r="4"/><circle cx="32" cy="20" r="10" opacity=".7"/><circle cx="32" cy="20" r="16" opacity=".45"/><circle cx="32" cy="20" r="22" opacity=".25"/>',
+    // Molduras
+    hud: '<rect x="6" y="5" width="52" height="30" rx="2" opacity=".35"/><path d="M5 12V4h8M51 4h8v8M5 28v8h8M51 36h8v-8" stroke-width="2.2"/>',
+    minima: '<rect x="6" y="5" width="52" height="30" rx="2"/>',
+    hex: '<path d="M14 5h36l8 8v14l-8 8H14l-8-8V13z" stroke-width="1.8"/>',
+    dupla: '<rect x="8" y="7" width="48" height="26" rx="2"/><rect x="3" y="2" width="58" height="36" rx="3" opacity=".5"/>',
+    circuitos: '<rect x="6" y="5" width="52" height="30" rx="2" opacity=".35"/><path d="M5 18V4h14M45 4h14v14M5 22v14h14M45 36h14V22" stroke-width="1.8"/><circle cx="19" cy="4" r="1.8" fill="currentColor"/><circle cx="59" cy="18" r="1.8" fill="currentColor"/><circle cx="5" cy="22" r="1.8" fill="currentColor"/><circle cx="45" cy="36" r="1.8" fill="currentColor"/><path d="M26 5v4h12V5" opacity=".7"/>',
+    // Efeitos de nível
+    explosao: '<circle cx="32" cy="20" r="6"/><circle cx="32" cy="20" r="13" opacity=".5"/><path d="M32 2v5M32 33v5M14 20h-6M50 20h6M19 8l3 3M45 8l-3 3M19 32l3-3M45 32l-3-3"/>',
+    coluna: '<path d="M26 39V1M38 39V1" opacity=".6"/><rect x="29" y="1" width="6" height="38" fill="currentColor" opacity=".55" stroke="none"/><path d="M14 36h36" opacity=".5"/>',
+    onda: '<ellipse cx="32" cy="20" rx="8" ry="5"/><ellipse cx="32" cy="20" rx="18" ry="11" opacity=".6" stroke-width="2.4"/><ellipse cx="32" cy="20" rx="29" ry="17" opacity=".3"/>',
+    faiscas: '<path d="M8 2l2 7M20 6l2 8M33 1l2 9M45 8l2 7M56 3l2 8M14 18l2 7M27 20l2 8M39 22l2 7M51 19l2 8" stroke-width="1.8"/>'
+  };
+  return `${abre}${desenhos[it.valor] || ''}</svg>`;
 }
 
 
@@ -2553,12 +3271,17 @@ function verificarMissaoPlano() {
   const reg = registrarTreinoDaMissao(treino);
   const xpTreino = reg ? reg.calc.xp : 0;
   const atr = reg ? Object.entries(reg.calc.atributos).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ') : '';
+  // Cristais: missão do dia (uma vez por dia) e, se fechou a semana, a semana perfeita
+  const cristaisMissao = ganharCristais(descanso ? CRISTAIS.descanso : CRISTAIS.missao, descanso ? 'Bônus de descanso ativo' : `Missão: ${treino.nome}`);
+  const cristaisSemana = pagarSemanaPerfeita();
   // Aviso de recompensa vem antes do aviso de nível
   mostrarAviso({
     titulo: descanso ? '[BÔNUS DE DESCANSO ATIVO]' : '[MISSÃO DIÁRIA CONCLUÍDA]',
     tipo: 'sucesso',
     html: `<p class="voz ok">${esc(treino.nome)}: +${bonus} XP${descanso ? ' (bônus)' : ''}</p>
            ${reg ? `<p class="voz ok">Treino registrado: +${xpTreino} XP</p>` : ''}
+           ${linhaCristais(cristaisMissao)}
+           ${linhaCristais(cristaisSemana, 'semana perfeita')}
            ${atr ? `<p>Atributos: ${atr}</p>` : ''}
            ${reg && reg.calc.limitado ? `<p class="voz ouro">[LIMITE DIÁRIO DE XP DE TREINO]</p>` : ''}
            <p class="linha-seq">${ICONE_CHAMA(true)}Sequência atual: <b data-fx-de="${estado.streak - 1}">${estado.streak}</b> dia(s).</p>
@@ -2581,11 +3304,16 @@ function verificarMissaoPersonalizada() {
   estado.streak++;
   estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
   estado.estatisticas.missoesConcluidas++;
+  // Cristais: missão do dia e, se fechou a semana, a semana perfeita
+  const cristaisMissao = ganharCristais(CRISTAIS.missao, 'Missão diária');
+  const cristaisSemana = pagarSemanaPerfeita();
   // Aviso de recompensa vem antes do aviso de nível
   mostrarAviso({
     titulo: '[MISSÃO DIÁRIA CONCLUÍDA]',
     tipo: 'sucesso',
     html: `<p class="voz ok">Recompensa: +${BONUS_MISSAO} XP</p>
+           ${linhaCristais(cristaisMissao)}
+           ${linhaCristais(cristaisSemana, 'semana perfeita')}
            <p class="linha-seq">${ICONE_CHAMA(true)}Sequência atual: <b data-fx-de="${estado.streak - 1}">${estado.streak}</b> dia(s).</p>
            ${ecoClasse()}
            <p class="suave">Bom trabalho. Descanse bem e hidrate-se.</p>`
@@ -2617,10 +3345,11 @@ function verificarPenalidade() {
   if (!p.itens.every(i => i.feito >= i.meta)) return;
   estado.penalidade = null;
   estado.estatisticas.penalidadesCumpridas++;
+  const cristais = ganharCristais(CRISTAIS.penalidade, 'Penalidade cumprida');
   mostrarAviso({
     titulo: '[PENALIDADE CUMPRIDA]',
     tipo: 'sucesso',
-    html: `<p class="voz ok">+${XP_PENALIDADE} XP</p><p>O sistema registra sua persistência. A sequência recomeça hoje.</p>`
+    html: `<p class="voz ok">+${XP_PENALIDADE} XP</p>${linhaCristais(cristais)}<p>O sistema registra sua persistência. A sequência recomeça hoje.</p>`
   });
   ganharXp(XP_PENALIDADE);
   verificarTitulos();
@@ -2952,7 +3681,7 @@ function renderTopo() {
   // A barra fina de XP do topo aparece em todas as abas (é nela que o "+N XP" surge).
   document.getElementById('topo').innerHTML =
     `<div class="logo">SISTEMA DE TREINO</div>
-     <div class="sub">Nv. <b class="topo-nivel" data-contar="topo-nivel">${info.nivel}</b> · Rank <b class="rank-${rank}" data-fx-rank="topo-rank">${rank}</b> · ${esc(formatarData(estado.dia.data))}</div>
+     <div class="sub">Nv. <b class="topo-nivel" data-contar="topo-nivel">${info.nivel}</b> · Rank <b class="rank-${rank}" data-fx-rank="topo-rank">${rank}</b> · <span class="topo-cristais" data-fx-cristais="topo" data-valor="${estado.moedas.saldo}" aria-label="${estado.moedas.saldo} Cristais">${ICONE_CRISTAL()} <b data-contar="topo-cristais">${estado.moedas.saldo}</b></span> · ${esc(formatarData(estado.dia.data))}</div>
      <div class="barra barra-topo" aria-hidden="true"><div class="barra-preench" data-fx-barra="xp-topo" data-fx-nivel="${info.nivel}" data-fx-xp="${estado.jogador.xpTotal}" style="width:${pct}%"></div></div>`;
 }
 
@@ -2990,7 +3719,7 @@ function renderStatus() {
     <div class="janela">
       <div class="janela-titulo">[ STATUS ]</div>
       <div class="linha-nome">
-        <div><span class="rotulo" style="margin-top:0">Nome</span><strong>${esc(j.nome)}</strong></div>
+        <div class="perfil-nome">${svgEmblemaPerfil(itemEfetivo('emblema').valor, (j.nome || 'J').trim().charAt(0).toUpperCase() || 'J')}<div><span class="rotulo" style="margin-top:0">Nome</span><strong>${esc(j.nome)}</strong></div></div>
         <button class="btn-mini" data-acao="ir-config-nome">editar</button>
       </div>
       <div class="grade-2" style="margin-top:12px">
@@ -3556,6 +4285,15 @@ function renderSistema() {
       <p class="suave">Medalhas: calculadas a partir do histórico, do diário e das estatísticas; algumas têm bronze/prata/ouro (ou ranks D–S) e algumas concedem títulos. Medalhas conquistadas nunca são retiradas — nem ao excluir um registro do histórico (a classe, sim, recalcula). Semana perfeita = todos os dias obrigatórios do plano concluídos na mesma semana; dia de recuperação não conta como concluído (descansar doente vale mais que qualquer medalha).</p>
     </div>
 
+    <div class="janela">
+      <div class="janela-titulo">[ REGRAS: CRISTAIS E LOJA ]</div>
+      <p class="suave">Cristais são a moeda do sistema e só compram itens COSMÉTICOS na Loja do Sistema (Inventário): temas de cor, fundo vivo, moldura das janelas, efeito de subida de nível e emblema do perfil. Nada na loja dá XP, pula missão, tira penalidade, concede medalha ou muda classe/atributos.</p>
+      <p class="suave">Como ganhar: missão diária concluída = +${CRISTAIS.missao} (atividade leve do dia de descanso = +${CRISTAIS.descanso}); semana perfeita (todos os dias obrigatórios da semana seg–dom) = +${CRISTAIS.semanaPerfeita}; medalha nova = bronze +${CRISTAIS_MEDALHA.bronze}, prata +${CRISTAIS_MEDALHA.prata}, ouro +${CRISTAIS_MEDALHA.ouro}, medalha única +${CRISTAIS_MEDALHA.unico}, rank novo +${CRISTAIS_MEDALHA.D}; nível novo = +${CRISTAIS.nivel}; penalidade cumprida = +${CRISTAIS.penalidade}; recorde batido = +${CRISTAIS.recorde} (no máximo ${CRISTAIS.recordesPorDia} por dia).</p>
+      <p class="suave">Não existe Cristal por volume de treino nem por XP de treino: treinar mais (ou doente) não rende mais Cristais. Dia de recuperação não rende, mas também não tira nada.</p>
+      <p class="suave">Cristais nunca são retirados: excluir um registro do histórico não devolve nem tira Cristais (igual às medalhas). Um nível perdido e alcançado de novo não paga outra vez. Na primeira abertura da v5, o "tesouro" retroativo credita as missões concluídas registradas e as medalhas já conquistadas, uma vez só.</p>
+      <p class="suave">Loja: comprar pede confirmação; o item vai para [ ITENS ], onde se equipa (um por categoria). O item padrão de cada categoria é grátis e sempre dá para voltar a ele. Alguns itens têm requisito (nível ou medalha) além do preço. Backup exportado inclui saldo, extrato e itens.</p>
+    </div>
+
     <div class="janela alerta">
       <div class="janela-titulo">[ ZONA DE PERIGO ]</div>
       <button class="btn perigo" data-acao="cfg-apagar">Apagar tudo</button>
@@ -3803,6 +4541,8 @@ function anunciarRecordes(antes) {
   if (!novos.length) return;
   // Conta os recordes anunciados (medalha "Quebra-marcas") e verifica as medalhas depois do aviso
   estado.estatisticas.recordesBatidos = (Number(estado.estatisticas.recordesBatidos) || 0) + novos.length;
+  // Cristais pelos recordes (no máximo CRISTAIS.recordesPorDia por dia)
+  const cristais = pagarRecordes(novos.length);
   verificarTitulos();
   salvar();
   // Um único aviso, mesmo que a ação (ex.: volta do circuito) bata vários recordes
@@ -3821,7 +4561,7 @@ function anunciarRecordes(antes) {
   mostrarAviso({
     titulo: '[NOVO RECORDE]',
     tipo: 'recorde',
-    html: `${html}<p class="voz ouro" style="text-align:center">O sistema registra sua nova marca.</p>`,
+    html: `${html}<p class="voz ouro" style="text-align:center">O sistema registra sua nova marca.</p>${linhaCristais(cristais)}`,
     botoes: [{ texto: 'Continuar', valor: true, classe: 'primario' }]
   });
   vibrar([60, 40, 60, 40, 140]);
@@ -4385,6 +5125,10 @@ function renderInventario() {
       <p class="suave">O título equipado aparece na janela de Status. Títulos são concedidos por medalhas.</p>
     </div>
 
+    ${janelaCristais()}
+    ${janelaItens()}
+    ${janelaLoja()}
+
     <div class="janela">
       <div class="janela-titulo">[ COLEÇÃO DE MEDALHAS ]</div>
       <p class="suave" style="text-align:center"><b class="xp-num" data-contar="inv-medalhas">${medalhasGanhas()}</b> / ${TOTAL_MEDALHAS} medalhas</p>
@@ -4397,9 +5141,73 @@ function renderInventario() {
       <div class="janela-titulo">[ TÍTULOS ]</div>
       <p class="suave">${conquistados} de ${TITULOS.length} conquistados.</p>
       ${lista}
-    </div>
+    </div>`;
+}
 
-    <p class="em-breve-itens">[ ITENS ] — em breve</p>`;
+// Janela [ CRISTAIS ]: saldo, como ganhar e o extrato (livro de transações)
+function janelaCristais() {
+  const m = estado.moedas;
+  const linhas = m.extrato.map(x => `<li><div>${esc(x.motivo)}<small>${esc(formatarData(x.data))}</small></div>
+      <span class="ext-valor ${x.valor < 0 ? 'neg' : ''}">${x.valor > 0 ? '+' : ''}${x.valor}</span></li>`).join('');
+  return `<div class="janela">
+    <div class="janela-titulo">[ CRISTAIS ]</div>
+    <div class="saldo-cristais">${ICONE_CRISTAL()}<b data-contar="inv-cristais">${m.saldo}</b></div>
+    <p class="suave" style="text-align:center">Missão do dia +${CRISTAIS.missao} · semana perfeita +${CRISTAIS.semanaPerfeita} · medalhas +10 a +50 · nível novo +${CRISTAIS.nivel} · recorde +${CRISTAIS.recorde} (até ${CRISTAIS.recordesPorDia}/dia).</p>
+    <p class="suave" style="text-align:center">Só compram visual: nunca XP, missão, medalha ou atributo.</p>
+    <details class="extrato"><summary>Extrato (${m.extrato.length})</summary>
+      ${linhas ? `<ul>${linhas}</ul>` : '<p class="vazio">Nenhuma transação ainda.</p>'}
+    </details>
+  </div>`;
+}
+
+// Janela [ ITENS ]: o que o jogador tem, por categoria, com o botão Equipar (padrão sempre disponível)
+function janelaItens() {
+  const blocos = Object.entries(CATEGORIAS_LOJA).map(([cat, info]) => {
+    const meus = CATALOGO_LOJA.filter(it => it.cat === cat && temItem(it.id));
+    const linhas = meus.map(it => {
+      const eq = estado.loja.equipados[cat] === it.id;
+      return `<div class="item-linha">${miniaturaItem(it)}
+        <div><b>${esc(it.nome)}</b><small>${it.preco === 0 ? 'padrão · grátis' : 'comprado'}</small></div>
+        <button class="btn-mini ${eq ? 'ativo' : ''}" data-acao="item-equipar" data-id="${it.id}" ${eq ? 'disabled' : ''}>${eq ? 'Equipado' : 'Equipar'}</button>
+      </div>`;
+    }).join('');
+    return `<span class="rotulo">${esc(info.titulo)}</span>${linhas}`;
+  }).join('');
+  return `<div class="janela">
+    <div class="janela-titulo">[ ITENS ]</div>
+    <p class="suave">Um item equipado por categoria. O padrão grátis está sempre aqui para voltar.</p>
+    ${blocos}
+  </div>`;
+}
+
+// Janela [ LOJA DO SISTEMA ]: categorias e cartões de item (toque abre o detalhe)
+function janelaLoja() {
+  const saldo = estado.moedas.saldo;
+  const abas = Object.entries(CATEGORIAS_LOJA).map(([cat, info]) =>
+    `<button class="dia-btn ${lojaCat === cat ? 'ativo' : ''}" data-acao="loja-cat" data-cat="${cat}">${esc(info.nome)}</button>`).join('');
+  const cartoes = CATALOGO_LOJA.filter(it => it.cat === lojaCat).map(it => {
+    const tem = temItem(it.id);
+    const eq = estado.loja.equipados[it.cat] === it.id;
+    const reqOk = requisitoCumprido(it);
+    // Etiqueta do canto: equipado, adquirido ou cadeado (requisito pendente)
+    let selo = '';
+    if (eq) selo = '<span class="selo-item eq">EQUIPADO</span>';
+    else if (tem) selo = '<span class="selo-item tem">ADQUIRIDO</span>';
+    else if (!reqOk) selo = `<span class="selo-item lock">${ICONE_CADEADO()}BLOQUEADO</span>`;
+    // Preço (ou "Grátis") e, se houver, o requisito
+    const preco = it.preco === 0 ? '<span class="preco">Grátis</span>'
+      : tem ? '' : `<span class="preco ${saldo < it.preco ? 'caro' : ''}">${ICONE_CRISTAL()} ${it.preco}</span>`;
+    const req = it.req && !tem ? `<small>${reqOk ? '✓ ' : ''}Requer: ${esc(textoRequisito(it.req))}</small>` : '';
+    return `<button class="loja-item ${tem ? 'tem' : ''} ${eq ? 'equipado' : ''} ${!tem && !reqOk ? 'trancado' : ''}" data-acao="loja-item" data-id="${it.id}" aria-label="${esc(it.nome)}">
+      ${selo}${miniaturaItem(it)}<b>${esc(it.nome)}</b>${preco}${req}
+    </button>`;
+  }).join('');
+  return `<div class="janela">
+    <div class="janela-titulo">[ LOJA DO SISTEMA ]</div>
+    <p class="suave" style="text-align:center">Saldo: <b class="preco">${ICONE_CRISTAL()} ${saldo}</b> · toque num item para ver, pré-visualizar ou comprar.</p>
+    <div class="cat-loja">${abas}</div>
+    <div class="loja-grade">${cartoes}</div>
+  </div>`;
 }
 
 // Janela de detalhe de uma medalha (aberta ao tocar na grade ou no Status)
@@ -4850,6 +5658,19 @@ const ACOES = {
     invFiltro = el.dataset.filtro;
     renderizar();
   },
+  // ----- Inventário (Cristais e Loja do Sistema) -----
+  // Troca a categoria aberta na loja
+  'loja-cat': el => {
+    if (!CATEGORIAS_LOJA[el.dataset.cat]) return;
+    lojaCat = el.dataset.cat;
+    renderizar();
+  },
+  // Abre o detalhe de um item da loja (pré-visualizar, comprar ou equipar)
+  'loja-item': el => abrirItemLoja(el.dataset.id),
+  // Equipa um item da lista [ ITENS ]
+  'item-equipar': el => equiparItem(el.dataset.id),
+  // Encerra a pré-visualização antes do tempo
+  'previa-fim': () => encerrarPrevia(true),
   // ----- Evolução -----
   // Calendário: mês anterior (-1) ou seguinte (+1)
   'cal-mes': el => {
@@ -4932,7 +5753,7 @@ const ACOES = {
   },
   'cfg-apagar': async () => {
     // Confirmação dupla
-    if (!(await confirmar('[APAGAR TUDO]', 'Isto apaga nível, XP, histórico e configurações deste aparelho. Continuar?', 'Continuar'))) return;
+    if (!(await confirmar('[APAGAR TUDO]', 'Isto apaga nível, XP, histórico, Cristais, itens da loja e configurações deste aparelho. Continuar?', 'Continuar'))) return;
     if (!(await confirmar('[CONFIRMAÇÃO FINAL]', 'Tem certeza ABSOLUTA? Não há como desfazer (a menos que você tenha um backup exportado).', 'Apagar tudo'))) return;
     localStorage.removeItem(CHAVE_ARMAZENAMENTO);
     estado = estadoPadrao();
@@ -4941,6 +5762,8 @@ const ACOES = {
     diaEditorPlano = null;
     salvar();
     aplicarEfeitos();    // volta ao modo de efeitos padrão
+    encerrarPrevia(false);
+    aplicarCosmeticos(); // volta ao tema/fundo/moldura padrão (Cristais e itens zerados)
     trocarAba('status');
     mostrarAviso({ titulo: '[SISTEMA REINICIADO]', html: '<p class="voz">Bem-vindo, novo jogador.</p>' });
   }
@@ -5109,6 +5932,7 @@ function iniciar() {
   salvar();
   // Liga os efeitos visuais no modo salvo (antes de desenhar a primeira aba)
   fx('iniciar', { modo: estado.efeitos, giroscopio: estado.giroscopio });
+  aplicarCosmeticos(); // tema, fundo vivo, moldura e efeito de nível equipados (loja)
   trocarAba('status'); // mostra a aba inicial (já renderiza)
   avisosDeAbertura();  // avisos de [PENALIDADE] e [MISSÃO DIÁRIA DISPONÍVEL]
   // Verifica a virada a cada minuto e quando o app volta a ficar visível
