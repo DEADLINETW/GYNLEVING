@@ -448,6 +448,68 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 }
 /* Três botões lado a lado: Completo / Leve / Desligado */
 .opcoes-efeitos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+/* Dois botões lado a lado (tipo de missão: Plano semanal / Personalizada) */
+.opcoes-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+
+/* ==========================================================
+   14. PLANO SEMANAL: SÉRIES TOCÁVEIS, CRONÔMETRO E EDITOR
+   ========================================================== */
+/* Nome do treino do dia (Força A, HIIT + core...) em Orbitron */
+.nome-treino { font-family: var(--fonte-sistema); font-size: 18px; letter-spacing: .06em; color: var(--cor-nivel); text-shadow: 0 0 8px var(--brilho); }
+/* Alvo do exercício (ex.: "4 × 10–12 por perna") em dourado, bem legível */
+.alvo-item { color: var(--ouro); font-weight: 700; font-size: 17px; }
+/* Grade de "bolinhas" de série/volta: grandes para tocar com a mão suada */
+.bolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px; margin-top: 8px; }
+.bolha {
+  min-height: 62px;
+  border: 1px solid #284a7a;
+  background: rgba(47,140,255,.08);
+  color: var(--suave);
+  border-radius: 6px;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;  /* evita zoom por toque duplo */
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4px 2px;
+}
+.bolha:active { transform: scale(.95); }
+/* Número da série (ou o valor feito) em Orbitron */
+.bolha-num { font-family: var(--fonte-sistema); font-size: 20px; font-weight: 800; line-height: 1.15; color: var(--texto); font-variant-numeric: tabular-nums; }
+.bolha-rot { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+/* Série marcada: verde com brilho */
+.bolha.marcada { border-color: var(--ok); background: rgba(53,224,138,.16); box-shadow: 0 0 8px rgba(53,224,138,.35); color: #bff5d8; }
+.bolha.marcada .bolha-num { color: #d6ffe9; text-shadow: 0 0 6px rgba(53,224,138,.6); }
+/* Série/volta bônus: borda tracejada dourada */
+.bolha.bonus { border-style: dashed; border-color: rgba(255,211,106,.7); }
+.bolha.bonus:not(.marcada) .bolha-rot { color: var(--ouro); }
+/* Exercício de série única (aquecimento, HIIT, caminhada): botão largo */
+.bolha.unica { grid-column: 1 / -1; flex-direction: row; gap: 10px; min-height: 58px; }
+.bolha.unica .bolha-num { font-size: 18px; }
+/* Campo da janela "registrar série": − [número] + */
+.campo-passo { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; margin: 12px 0 4px; }
+.campo-passo .btn { margin-top: 0; min-height: 62px; font-size: 28px; padding: 0; }
+.campo-passo input { text-align: center; min-height: 62px; font-family: var(--fonte-sistema); font-size: 28px; font-weight: 800; }
+/* Cronômetro: tempo gigante e nome da fase (forte = vermelho, descanso = verde) */
+.crono-tempo { display: block; text-align: center; font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 76px; font-weight: 900; line-height: 1.1; color: var(--texto); text-shadow: 0 0 14px var(--brilho); margin: 6px 0; }
+.crono-fase { text-align: center; font-family: var(--fonte-sistema); font-weight: 800; letter-spacing: .08em; font-size: 17px; min-height: 26px; }
+.crono-fase.forte { color: var(--alerta); text-shadow: 0 0 8px rgba(255,90,106,.6); }
+.crono-fase.descanso { color: var(--ok); text-shadow: 0 0 8px rgba(53,224,138,.5); }
+.crono-info { text-align: center; color: var(--suave); font-size: 16px; }
+/* Lista de exercícios do treino de hoje (aba Treino) */
+.lista-plano { list-style: none; margin: 8px 0; }
+.lista-plano li { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 17px; }
+/* Semana (aba Treino): um cartão por dia; hoje em dourado */
+.semana { margin-top: 10px; }
+.dia-plano { border: 1px solid #1d3a66; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.dia-plano.hoje { border-color: var(--ouro); box-shadow: 0 0 8px rgba(255,211,106,.35); }
+.dia-plano.hoje b { color: var(--ouro); }
+.dia-plano small { display: block; color: var(--suave); font-size: 14px; margin-top: 2px; }
+/* Editor do plano (Config): um bloco por exercício */
+.ed-item { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; background: rgba(5,10,22,.5); }
+.ed-item-topo { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.ed-item-topo .acoes { display: flex; gap: 6px; }
+#editor-plano select { font-size: 16px; padding: 0 6px; } /* textos longos cabem melhor */
+#editor-plano .grade-2 { gap: 8px; }
 </style>
 <!-- Efeitos visuais (holograma, fundo vivo, animações). Se faltar, o app funciona igual. -->
 <link rel="stylesheet" href="efeitos.css">
@@ -497,7 +559,8 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 // Nome da ÚNICA chave usada no localStorage
 const CHAVE_ARMAZENAMENTO = 'sistemaTreino.dados';
 // Versão atual do formato dos dados (usada para migrações futuras)
-const VERSAO_DADOS = 1;
+// v1 = missão genérica; v2 = plano semanal de treino (missão diária = treino do dia)
+const VERSAO_DADOS = 2;
 // Teto de XP que os treinos podem render por dia (evita incentivar exagero)
 const TETO_XP_TREINO_DIA = 150;
 // XP de bônus por concluir toda a missão diária
@@ -510,6 +573,34 @@ const LIMITE_RECUPERACAO_SEMANA = 2;
 const DIVISOR_XP = 4;
 // Valor base exibido nos atributos (os pontos ganhos somam a partir dele)
 const BASE_ATRIBUTO = 10;
+// XP de bônus por fazer a atividade leve OPCIONAL de um dia de descanso (ex.: caminhada de domingo)
+const BONUS_DESCANSO = 20;
+// Exercício por tempo (prancha): 1 ponto a cada 3 segundos
+const SEGUNDOS_POR_PONTO = 3;
+// HIIT: em cada minuto são 40 s forte + 20 s de descanso (usado no cronômetro e na pontuação)
+const HIIT_FORTE_SEG = 40;
+const HIIT_DESCANSO_SEG = 20;
+
+// Tipos de treino do plano semanal
+const TIPOS_TREINO = {
+  forca:       { nome: 'Força' },
+  hiit:        { nome: 'HIIT + core' },
+  circuito:    { nome: 'Circuito' },
+  recuperacao: { nome: 'Recuperação ativa' },
+  descanso:    { nome: 'Descanso' }
+};
+
+// Modos de medida de um exercício do plano (como cada série é registrada e pontuada)
+//  - nome: texto do seletor no editor; unidade: texto curto mostrado na série marcada
+const MODOS_MEDIDA = {
+  reps:           { nome: 'Repetições',      unidade: 'reps' },
+  reps_por_perna: { nome: 'Reps por perna',  unidade: 'p/ perna' },
+  falha:          { nome: 'Até a falha',     unidade: 'reps' },     // sempre pede o número
+  tempo_seg:      { nome: 'Segundos',        unidade: 's' },
+  tempo_seg_lado: { nome: 'Seg. cada lado',  unidade: 's/lado' },
+  tempo_min:      { nome: 'Minutos',         unidade: 'min' },
+  hiit_min:       { nome: 'HIIT 40/20 (min)', unidade: 'min' }      // 40 s forte + 20 s descanso por minuto
+};
 
 // Nomes curtos dos dias da semana (índice igual ao Date.getDay(): 0 = domingo)
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -574,8 +665,154 @@ const SUGESTOES = [
   { nome: 'Esteira', categoria: 'cardio' },
   { nome: 'Bicicleta', categoria: 'cardio' },
   { nome: 'Elíptico', categoria: 'cardio' },
-  { nome: 'Pular corda', categoria: 'cardio' }
+  { nome: 'Pular corda', categoria: 'cardio' },
+  // Exercícios do plano de treino em casa (peso corporal)
+  { nome: 'Flexão', categoria: 'peito' },
+  { nome: 'Flexão declinada (pés elevados)', categoria: 'peito' },
+  { nome: 'Pike push-up', categoria: 'ombros' },
+  { nome: 'Remada invertida (embaixo da mesa)', categoria: 'costas' },
+  { nome: 'Agachamento', categoria: 'pernas' },
+  { nome: 'Agachamento búlgaro', categoria: 'pernas' },
+  { nome: 'Agachamento com salto', categoria: 'pernas' },
+  { nome: 'Afundo alternado', categoria: 'pernas' },
+  { nome: 'Ponte de glúteo unilateral', categoria: 'pernas' },
+  { nome: 'Prancha', categoria: 'core' },
+  { nome: 'Prancha lateral', categoria: 'core' },
+  { nome: 'Prancha com toque no ombro', categoria: 'core' },
+  { nome: 'Abdominal bicicleta', categoria: 'core' },
+  { nome: 'Alongamento', categoria: 'core' },
+  { nome: 'Burpee', categoria: 'cardio' },
+  { nome: 'Polichinelo', categoria: 'cardio' },
+  { nome: 'Mountain climber', categoria: 'cardio' },
+  { nome: 'Corrida no lugar com joelho alto', categoria: 'cardio' },
+  { nome: 'Aquecimento', categoria: 'cardio' }
 ];
+
+// Cria um exercício do plano (atalho para montar o plano padrão)
+//  id: único dentro do dia · alvo: texto livre como o jogador escreve · series: séries/voltas obrigatórias
+//  extra: séries/voltas bônus (opcionais) · detalhe: observação curta (ex.: exercícios do HIIT)
+function exPlano(id, nome, categoria, modo, alvo, series, extra = 0, detalhe = '') {
+  return { id, nome, categoria, modo, alvo, series, extra, detalhe };
+}
+
+// Bloco HIIT + core (terça e sexta), com prefixo de id próprio para cada dia
+function blocoHiit(p) {
+  return [
+    exPlano(p + '1', 'Aquecimento', 'cardio', 'tempo_min', '5 min', 1),
+    exPlano(p + '2', 'HIIT 40s forte / 20s descanso', 'cardio', 'hiit_min', '20 min', 1, 0,
+      'Burpee, polichinelo, mountain climber, corrida no lugar com joelho alto'),
+    exPlano(p + '3', 'Abdominal bicicleta', 'core', 'reps', '20', 3),
+    exPlano(p + '4', 'Elevação de pernas', 'core', 'reps', '12', 3),
+    exPlano(p + '5', 'Prancha com toque no ombro', 'core', 'reps', '20', 3),
+    exPlano(p + '6', 'Alongamento', 'core', 'tempo_min', '5 min · no final', 1)
+  ];
+}
+
+// Plano semanal PADRÃO (rotina em casa, sem carga, ~40 min à noite).
+// Índice = dia da semana do Date.getDay(): 0 = domingo ... 6 = sábado.
+// descansoSeg = descanso sugerido entre séries/voltas (botão de cronômetro na missão; 0 = sem botão)
+function planoPadrao() {
+  return [
+    { nome: 'Descanso ou caminhada leve', tipo: 'descanso', descansoSeg: 0,
+      descricao: 'Dia livre. Se fizer a caminhada leve, ganha bônus e conta na sequência.',
+      itens: [exPlano('dom1', 'Caminhada leve', 'cardio', 'tempo_min', '30 min (opcional)', 1)] },
+    { nome: 'Força A', tipo: 'forca', descansoSeg: 60,
+      descricao: '4 séries · 60 s de descanso',
+      itens: [
+        exPlano('seg1', 'Flexão', 'peito', 'falha', 'até perto da falha', 4),
+        exPlano('seg2', 'Agachamento búlgaro', 'pernas', 'reps_por_perna', '10–12 por perna', 4),
+        exPlano('seg3', 'Remada invertida (embaixo da mesa)', 'costas', 'reps', '10–12', 4, 0, 'Embaixo de uma mesa firme'),
+        exPlano('seg4', 'Ponte de glúteo unilateral', 'pernas', 'reps_por_perna', '12 por perna', 4),
+        exPlano('seg5', 'Prancha', 'core', 'tempo_seg', '45–60s', 4)
+      ] },
+    { nome: 'HIIT + core', tipo: 'hiit', descansoSeg: 0,
+      descricao: '5 min de aquecimento · 20 min de HIIT (40s forte / 20s descanso) · 10 min de core em 3 voltas · alongamento',
+      itens: blocoHiit('ter') },
+    { nome: 'Recuperação ativa', tipo: 'recuperacao', descansoSeg: 0,
+      descricao: 'Caminhada de 30–40 min + alongamento',
+      itens: [
+        exPlano('qua1', 'Caminhada', 'cardio', 'tempo_min', '30–40 min', 1),
+        exPlano('qua2', 'Alongamento', 'core', 'tempo_min', '10 min', 1)
+      ] },
+    { nome: 'Força B', tipo: 'forca', descansoSeg: 60,
+      descricao: '4 séries · 60 s de descanso',
+      itens: [
+        exPlano('qui1', 'Flexão declinada (pés elevados)', 'peito', 'falha', 'até perto da falha', 4),
+        exPlano('qui2', 'Agachamento com salto', 'pernas', 'reps', '12–15', 4),
+        exPlano('qui3', 'Pike push-up', 'ombros', 'reps', '8–12', 4),
+        exPlano('qui4', 'Afundo alternado', 'pernas', 'reps_por_perna', '12 por perna', 4),
+        exPlano('qui5', 'Prancha lateral', 'core', 'tempo_seg_lado', '30–45s de cada lado', 4)
+      ] },
+    { nome: 'HIIT + core', tipo: 'hiit', descansoSeg: 0,
+      descricao: '5 min de aquecimento · 20 min de HIIT (40s forte / 20s descanso) · 10 min de core em 3 voltas · alongamento',
+      itens: blocoHiit('sex') },
+    { nome: 'Circuito metabólico', tipo: 'circuito', descansoSeg: 90,
+      descricao: '4–5 voltas sem pausa entre exercícios · 90 s de descanso entre voltas (a 5ª volta é bônus)',
+      itens: [
+        exPlano('sab1', 'Agachamento', 'pernas', 'reps', '15', 4, 1),
+        exPlano('sab2', 'Flexão', 'peito', 'reps', '10', 4, 1),
+        exPlano('sab3', 'Mountain climber', 'cardio', 'reps', '20', 4, 1),
+        exPlano('sab4', 'Afundo', 'pernas', 'reps_por_perna', '10 por perna', 4, 1),
+        exPlano('sab5', 'Prancha', 'core', 'tempo_seg', '30s', 4, 1)
+      ] }
+  ];
+}
+
+// Limpa e valida UM exercício do plano (vindo do editor, de um backup ou de dados antigos).
+// Corrige valores fora da faixa; devolve null se não tiver nome (exercício inválido).
+function limparItemPlano(bruto) {
+  if (!bruto || typeof bruto !== 'object') return null;
+  const nome = String(bruto.nome ?? '').trim().slice(0, 50);
+  if (!nome) return null;
+  // Inteiro dentro da faixa [min, max]; valor inválido vira o padrão
+  const inteiro = (v, min, max, padrao) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao;
+  };
+  return {
+    id: String(bruto.id || novoId()).slice(0, 20),
+    nome,
+    categoria: CATEGORIAS[bruto.categoria] ? bruto.categoria : 'core',
+    modo: MODOS_MEDIDA[bruto.modo] ? bruto.modo : 'reps',
+    alvo: String(bruto.alvo ?? '').trim().slice(0, 40),
+    series: inteiro(bruto.series, 1, 10, 1),
+    extra: inteiro(bruto.extra, 0, 5, 0),
+    detalhe: String(bruto.detalhe ?? '').trim().slice(0, 120)
+  };
+}
+
+// Limpa e valida UM dia do plano; devolve null se não for um objeto
+function limparDiaPlano(bruto) {
+  if (!bruto || typeof bruto !== 'object') return null;
+  const itens = (Array.isArray(bruto.itens) ? bruto.itens : []).map(limparItemPlano).filter(Boolean).slice(0, 15);
+  // Garante ids únicos dentro do dia (o progresso das séries é guardado por id)
+  const vistos = new Set();
+  for (const it of itens) {
+    while (vistos.has(it.id)) it.id = novoId();
+    vistos.add(it.id);
+  }
+  const descansoSeg = Math.round(Number(bruto.descansoSeg));
+  return {
+    nome: String(bruto.nome ?? '').trim().slice(0, 40) || 'Treino',
+    tipo: TIPOS_TREINO[bruto.tipo] ? bruto.tipo : 'forca',
+    descricao: String(bruto.descricao ?? '').trim().slice(0, 160),
+    descansoSeg: Number.isFinite(descansoSeg) ? Math.min(600, Math.max(0, descansoSeg)) : 0,
+    itens
+  };
+}
+
+// Limpa o plano inteiro (7 dias). Dia inválido volta ao padrão daquele dia; plano inválido = null
+function limparPlano(bruto) {
+  if (!Array.isArray(bruto) || bruto.length !== 7) return null;
+  const padrao = planoPadrao();
+  return bruto.map((dia, i) => limparDiaPlano(dia) || padrao[i]);
+}
+
+// REGRA ÚNICA dos dias de descanso: são os dias do plano com tipo "descanso".
+// O campo antigo estado.descanso vira só um espelho disto (mantido para compatibilidade/backup).
+function descansoDoPlano(plano) {
+  return plano.map((dia, i) => (dia.tipo === 'descanso' ? i : -1)).filter(i => i >= 0);
+}
 
 // Missão diária padrão (modesta: o usuário treina ~40 min à noite)
 const MISSAO_PADRAO = [
@@ -738,6 +975,7 @@ function aplicarEfeitos() {
 // Cria o estado inicial de um jogador novo
 function estadoPadrao() {
   const hoje = dataLocal();
+  const plano = planoPadrao();
   return {
     versao: VERSAO_DADOS,        // versão do formato (para migrações)
     criadoEm: hoje,              // data em que o sistema foi ativado
@@ -750,8 +988,10 @@ function estadoPadrao() {
     },
     streak: 0,                   // sequência atual de dias
     melhorStreak: 0,             // maior sequência já alcançada
-    missao: MISSAO_PADRAO.map(i => ({ ...i })), // itens da missão diária
-    descanso: [0],               // dias de descanso (0 = domingo)
+    plano,                       // plano semanal (índice 0 = domingo ... 6 = sábado)
+    modoMissao: 'plano',         // 'plano' = missão é o treino do dia; 'personalizada' = lista fixa abaixo
+    missao: MISSAO_PADRAO.map(i => ({ ...i })), // itens da missão PERSONALIZADA (modo opcional)
+    descanso: descansoDoPlano(plano), // espelho dos dias de descanso do plano (a regra vem do plano)
     dia: novoDia(hoje),          // progresso do dia atual
     recuperacoes: [],            // datas marcadas como "dia de recuperação"
     penalidade: null,            // missão de penalidade pendente (ou null)
@@ -766,14 +1006,20 @@ function estadoPadrao() {
 }
 
 // Cria o registro de progresso de um dia novo
+//  progresso: avanço da missão personalizada (id do item -> valor)
+//  series: séries marcadas na missão do plano (id do exercício -> lista de séries; null = não marcada)
+//  registroId: id do registro de treino criado automaticamente ao concluir a missão do plano
 function novoDia(data) {
-  return { data, progresso: {}, concluida: false, recuperacao: false };
+  return { data, progresso: {}, series: {}, registroId: null, concluida: false, recuperacao: false };
 }
 
 // Variáveis de controle da interface (não são salvas)
 let estado = carregar();     // estado em memória (espelho do localStorage)
 let abaAtiva = 'status';     // aba visível no momento
-let bufferMissao = null;     // edição da missão em andamento (antes de salvar)
+let bufferMissao = null;     // edição da missão personalizada em andamento (antes de salvar)
+let bufferPlano = null;      // edição de um dia do plano em andamento: { dia, dados } (antes de salvar)
+let diaEditorPlano = null;   // dia da semana aberto no editor do plano (null = hoje)
+let verSemana = false;       // aba Treino: lista da semana aberta?
 
 
 /* =====================================================================
@@ -825,6 +1071,16 @@ function migrar(d) {
   };
   // Garante que o progresso do dia seja um objeto
   if (!resultado.dia.progresso || typeof resultado.dia.progresso !== 'object') resultado.dia.progresso = {};
+  // v1 -> v2: dados antigos não têm plano semanal. Entra o plano PADRÃO (nada do jogador é apagado:
+  // XP, treinos, sequência e a missão antiga continuam; a missão antiga vira o modo "personalizada").
+  resultado.plano = limparPlano(d.plano) || planoPadrao();
+  // Quem vem da v1 passa a usar o plano como missão diária (pedido do jogador)
+  resultado.modoMissao = (d.versao >= 2 && d.modoMissao === 'personalizada') ? 'personalizada' : 'plano';
+  // Dias de descanso: a regra única é o plano (o campo antigo só espelha)
+  resultado.descanso = descansoDoPlano(resultado.plano);
+  // Séries marcadas na missão do plano (dados antigos não têm)
+  if (!resultado.dia.series || typeof resultado.dia.series !== 'object' || Array.isArray(resultado.dia.series)) resultado.dia.series = {};
+  if (typeof resultado.dia.registroId !== 'string') resultado.dia.registroId = null;
   // Dados antigos (sem efeitos visuais) ou valor inválido: usa o padrão, sem perder nada
   if (!MODOS_EFEITOS.includes(resultado.efeitos)) resultado.efeitos = base.efeitos;
   resultado.giroscopio = resultado.giroscopio === true;
@@ -879,6 +1135,7 @@ function importarArquivo(arquivo) {
     if (!ok) return;
     estado = dados;
     bufferMissao = null;
+    bufferPlano = null;  // descarta edição do plano em andamento (o plano vem do backup)
     processarVirada();   // aplica a virada de dia caso o backup seja antigo
     verificarTitulos();
     salvar();
@@ -917,16 +1174,26 @@ function rankDoNivel(nivel) {
   return rank;
 }
 
-// Pontos de volume de UMA série:
-//  - força: reps * (1 + kg/20)   (peso corporal conta como kg = 0)
-//  - cardio: km * 30 + minutos * 1
+// Pontos de volume de UMA série (cada parte só conta se existir na série):
+//  - repetições: reps × (1 + kg/20)   (peso corporal = kg 0; "por perna/lado" conta as DUAS: reps × 2)
+//  - tempo em segundos (prancha): segundos ÷ 3   ("de cada lado" conta os dois lados: × 2)
+//  - minutos: 1 ponto por minuto (caminhada, aquecimento, alongamento — mesma regra do cardio)
+//  - HIIT 40s/20s: cada minuto tem 40 s de esforço -> minutos × 40 ÷ 3 (≈ 13,3 pontos/min)
+//  - distância: km × 30
+// Séries antigas continuam valendo igual: força {reps, kg} e cardio {km, min}.
+// (o parâmetro categoria fica por compatibilidade; a pontuação depende só dos campos da série)
 function pontosSerie(serie, categoria) {
-  if (categoria === 'cardio') {
-    return (Number(serie.km) || 0) * 30 + (Number(serie.min) || 0);
-  }
+  const lados = serie.porLado ? 2 : 1;
   const reps = Number(serie.reps) || 0;
   const kg = Number(serie.kg) || 0;
-  return reps * (1 + kg / 20);
+  const seg = Number(serie.seg) || 0;
+  const min = Number(serie.min) || 0;
+  const km = Number(serie.km) || 0;
+  let pontos = reps * lados * (1 + kg / 20);
+  pontos += (seg * lados) / SEGUNDOS_POR_PONTO;
+  pontos += serie.hiit ? (min * HIIT_FORTE_SEG) / SEGUNDOS_POR_PONTO : min;
+  pontos += km * 30;
+  return pontos;
 }
 
 // Soma dos pontos de todas as séries de um exercício
@@ -934,14 +1201,16 @@ function pontosExercicio(ex) {
   return ex.series.reduce((soma, s) => soma + pontosSerie(s, ex.categoria), 0);
 }
 
-// Calcula XP e atributos de um treino, respeitando o teto diário
-function calcularTreino(treino, data) {
+// Calcula XP e atributos de um treino, respeitando o teto diário.
+// jaGanhoForcado (opcional): XP de treino já ganho no dia, sem contar este treino
+// (usado ao recalcular o registro automático da missão sem cobrar o teto duas vezes).
+function calcularTreino(treino, data, jaGanhoForcado) {
   // Volume total do treino em pontos
   const pontosTotal = treino.exercicios.reduce((soma, ex) => soma + pontosExercicio(ex), 0);
   // XP "bruto" antes do teto
   const xpBruto = Math.round(pontosTotal / DIVISOR_XP);
   // Quanto de XP de treino ainda cabe hoje
-  const jaGanho = estado.xpTreinoPorDia[data] || 0;
+  const jaGanho = Number.isFinite(jaGanhoForcado) ? jaGanhoForcado : (estado.xpTreinoPorDia[data] || 0);
   const xp = Math.max(0, Math.min(xpBruto, TETO_XP_TREINO_DIA - jaGanho));
   // Fator de redução aplicado também aos atributos quando o teto corta o XP
   const fator = xpBruto > 0 ? xp / xpBruto : 0;
@@ -1020,9 +1289,170 @@ function verificarTitulos() {
    SEÇÃO 6 — REGRAS DA MISSÃO, DESCANSO, RECUPERAÇÃO E PENALIDADE
    ===================================================================== */
 
-// Diz se a data cai num dia da semana marcado como descanso
+// Diz se a data cai num dia de descanso. REGRA ÚNICA: o tipo do dia no plano semanal
+// (vale também no modo de missão personalizada, para não existirem duas fontes de verdade).
 function ehDiaDescanso(data) {
-  return estado.descanso.includes(diaDaSemana(data));
+  const dia = estado.plano[diaDaSemana(data)];
+  return !!dia && dia.tipo === 'descanso';
+}
+
+// Treino do plano para uma data (dia da semana correspondente)
+function treinoDoDia(data) {
+  return estado.plano[diaDaSemana(data)];
+}
+
+// Hoje existe algo para fazer na missão? (plano com exercícios ou lista personalizada)
+function temMissaoHoje() {
+  if (estado.modoMissao === 'personalizada') return estado.missao.length > 0;
+  return treinoDoDia(estado.dia.data).itens.length > 0;
+}
+
+// Séries marcadas de um exercício hoje (lista com null nas posições não marcadas)
+function seriesDoItem(id) {
+  const lista = estado.dia.series[id];
+  return Array.isArray(lista) ? lista : [];
+}
+
+// Quantas séries de um exercício já foram marcadas hoje
+function seriesFeitas(id) {
+  return seriesDoItem(id).filter(Boolean).length;
+}
+
+// Todas as séries OBRIGATÓRIAS de todos os exercícios do treino foram marcadas?
+function missaoPlanoCompleta(treino) {
+  return treino.itens.length > 0 && treino.itens.every(it => seriesFeitas(it.id) >= it.series);
+}
+
+// Maior número escrito no alvo ("10–12 por perna" -> 12, "45–60s" -> 60, "até a falha" -> null).
+// Em exercícios por segundos, um alvo escrito em minutos ("2 min") vira segundos.
+function numeroDoAlvo(alvo, modo) {
+  const numeros = String(alvo || '').match(/\d+(?:[.,]\d+)?/g);
+  if (!numeros) return null;
+  let n = Math.max(...numeros.map(x => parseFloat(x.replace(',', '.'))));
+  if ((modo === 'tempo_seg' || modo === 'tempo_seg_lado') && /min/i.test(alvo) && !/\d\s*s\b/i.test(alvo)) n *= 60;
+  return n > 0 ? n : null;
+}
+
+// Valor usado ao marcar uma série com UM toque (null = precisa digitar, ex.: "até a falha")
+function valorRapido(item) {
+  if (item.modo === 'falha') return null;
+  return numeroDoAlvo(item.alvo, item.modo);
+}
+
+// Monta a série no formato do histórico a partir do valor digitado/rápido
+function criarSerie(item, valor) {
+  const v = Number(valor) || 0;
+  switch (item.modo) {
+    case 'reps_por_perna': return { reps: Math.round(v), porLado: true };
+    case 'tempo_seg':      return { seg: Math.round(v) };
+    case 'tempo_seg_lado': return { seg: Math.round(v), porLado: true };
+    case 'tempo_min':      return { min: Math.round(v * 10) / 10 };
+    case 'hiit_min':       return { min: Math.round(v * 10) / 10, hiit: true };
+    default:               return { reps: Math.round(v) }; // reps e falha
+  }
+}
+
+// Número principal de uma série (reps, segundos ou minutos)
+function valorDaSerie(s) {
+  if (!s) return null;
+  if (s.seg) return s.seg;
+  if (s.reps) return s.reps;
+  if (s.min) return s.min;
+  return null;
+}
+
+// Último valor usado neste exercício (séries de hoje primeiro, depois o histórico) — sugestão para "até a falha"
+function ultimoValorExercicio(item) {
+  const hoje = seriesDoItem(item.id).filter(Boolean);
+  if (hoje.length) return valorDaSerie(hoje[hoje.length - 1]);
+  const s = ultimaSerieHistorico(item.nome, item.categoria);
+  return s ? valorDaSerie(s) : null;
+}
+
+// Exercícios do treino de hoje com as séries marcadas (formato de registro do histórico)
+function exerciciosDaMissao(treino) {
+  return treino.itens
+    .map(it => ({ nome: it.nome, categoria: it.categoria, series: seriesDoItem(it.id).filter(Boolean).map(s => ({ ...s })) }))
+    .filter(ex => ex.series.length);
+}
+
+// Aplica no estado os ganhos de um treino recém-registrado (histórico, teto diário, atributos, estatísticas).
+// O XP em si é somado por quem chama (para juntar com bônus num único aviso de nível).
+function aplicarGanhosTreino(treino, calc) {
+  estado.treinos.push(treino);
+  estado.xpTreinoPorDia[treino.data] = (estado.xpTreinoPorDia[treino.data] || 0) + calc.xp;
+  for (const [k, v] of Object.entries(calc.atributos)) estado.jogador.atributos[k] = (Number(estado.jogador.atributos[k]) || 0) + v;
+  estado.estatisticas.treinosSalvos++;
+  estado.estatisticas.kmTotal += kmDoTreino(treino);
+}
+
+// Ao concluir a missão do plano, as séries marcadas viram um REGISTRO DE TREINO automático.
+// Passa pela mesma fórmula e pelo mesmo teto diário do registro manual (sem XP em dobro).
+function registrarTreinoDaMissao(treinoDia) {
+  const d = estado.dia;
+  const exercicios = exerciciosDaMissao(treinoDia);
+  if (!exercicios.length) return null;
+  const treino = { id: novoId(), data: d.data, hora: horaLocal(), origem: 'missao', nomeTreino: treinoDia.nome, exercicios };
+  const calc = calcularTreino(treino, d.data);
+  treino.pontos = Math.round(calc.pontosTotal);
+  treino.xp = calc.xp;
+  treino.atributos = calc.atributos;
+  aplicarGanhosTreino(treino, calc);
+  d.registroId = treino.id;
+  return { treino, calc };
+}
+
+// Depois da missão concluída, séries bônus/ajustes atualizam o registro automático.
+// Aplica só a DIFERENÇA de XP, atributos e km (nada é contado duas vezes).
+function sincronizarRegistroMissao() {
+  const d = estado.dia;
+  if (!d.concluida || estado.modoMissao !== 'plano') return;
+  // Missão já concluída sem registro (ex.: concluída pela missão antiga antes da atualização):
+  // a primeira série marcada cria o registro, só com o XP de treino (o bônus já foi pago)
+  if (!d.registroId) {
+    const novoReg = registrarTreinoDaMissao(treinoDoDia(d.data));
+    if (novoReg) ganharXp(novoReg.calc.xp);
+    return;
+  }
+  const reg = estado.treinos.find(t => t.id === d.registroId);
+  if (!reg) return; // o jogador excluiu o registro no histórico: respeita a escolha
+  const exercicios = exerciciosDaMissao(treinoDoDia(d.data));
+  const novo = { ...reg, exercicios };
+  // XP de treino do dia SEM este registro (o teto é recalculado a partir daí)
+  const semEste = Math.max(0, (estado.xpTreinoPorDia[reg.data] || 0) - (reg.xp || 0));
+  const calc = calcularTreino(novo, reg.data, semEste);
+  // Diferença de atributos (nunca deixa negativo)
+  for (const k of ['FOR', 'AGI', 'VIT', 'RES']) {
+    const delta = (calc.atributos[k] || 0) - ((reg.atributos && reg.atributos[k]) || 0);
+    estado.jogador.atributos[k] = Math.max(0, (Number(estado.jogador.atributos[k]) || 0) + delta);
+  }
+  estado.xpTreinoPorDia[reg.data] = semEste + calc.xp;
+  estado.estatisticas.kmTotal = Math.max(0, estado.estatisticas.kmTotal + kmDoTreino(novo) - kmDoTreino(reg));
+  const deltaXp = calc.xp - (reg.xp || 0);
+  reg.exercicios = exercicios;
+  reg.pontos = Math.round(calc.pontosTotal);
+  reg.xp = calc.xp;
+  reg.atributos = calc.atributos;
+  if (deltaXp > 0) ganharXp(deltaXp);
+  else if (deltaXp < 0) perderXp(-deltaXp);
+}
+
+// Marca (valor) ou desmarca (null) a série "indice" de um exercício do treino de hoje
+function gravarSerie(item, indice, valor) {
+  const lista = [...seriesDoItem(item.id)];
+  while (lista.length <= indice) lista.push(null);
+  lista[indice] = valor === null ? null : criarSerie(item, valor);
+  // Tira os null do fim da lista (mantém o estado enxuto)
+  while (lista.length && !lista[lista.length - 1]) lista.pop();
+  estado.dia.series[item.id] = lista;
+}
+
+// Depois de mudar séries: atualiza o registro (se já concluída) ou verifica a conclusão
+function aposMudarSeries() {
+  if (estado.dia.concluida) sincronizarRegistroMissao();
+  else verificarMissao();
+  salvar();
+  renderizar();
 }
 
 // Quantos dias de recuperação já foram usados na semana da data
@@ -1093,6 +1523,46 @@ function processarVirada() {
 
 // Verifica se todos os itens da missão foram cumpridos e dá a recompensa
 function verificarMissao() {
+  if (estado.modoMissao === 'personalizada') verificarMissaoPersonalizada();
+  else verificarMissaoPlano();
+}
+
+// Missão do PLANO: concluída quando todas as séries obrigatórias foram marcadas.
+// Mesma recompensa de sempre (+50 XP e sequência); no dia de descanso a atividade opcional
+// rende um bônus menor (+20 XP) e também conta na sequência.
+function verificarMissaoPlano() {
+  const d = estado.dia;
+  if (d.concluida) return;
+  const treino = treinoDoDia(d.data);
+  if (!missaoPlanoCompleta(treino)) return;
+  d.concluida = true;
+  estado.streak++;
+  estado.melhorStreak = Math.max(estado.melhorStreak, estado.streak);
+  estado.estatisticas.missoesConcluidas++;
+  const descanso = treino.tipo === 'descanso';
+  const bonus = descanso ? BONUS_DESCANSO : BONUS_MISSAO;
+  // As séries marcadas viram registro de treino (XP de treino com o teto diário)
+  const reg = registrarTreinoDaMissao(treino);
+  const xpTreino = reg ? reg.calc.xp : 0;
+  const atr = reg ? Object.entries(reg.calc.atributos).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ') : '';
+  // Aviso de recompensa vem antes do aviso de nível
+  mostrarAviso({
+    titulo: descanso ? '[BÔNUS DE DESCANSO ATIVO]' : '[MISSÃO DIÁRIA CONCLUÍDA]',
+    tipo: 'sucesso',
+    html: `<p class="voz ok">${esc(treino.nome)}: +${bonus} XP${descanso ? ' (bônus)' : ''}</p>
+           ${reg ? `<p class="voz ok">Treino registrado: +${xpTreino} XP</p>` : ''}
+           ${atr ? `<p>Atributos: ${atr}</p>` : ''}
+           ${reg && reg.calc.limitado ? `<p class="voz ouro">[LIMITE DIÁRIO DE XP DE TREINO]</p>` : ''}
+           <p class="linha-seq">${ICONE_CHAMA(true)}Sequência atual: <b data-fx-de="${estado.streak - 1}">${estado.streak}</b> dia(s).</p>
+           <p class="suave">${treino.itens.some(it => it.extra > 0) ? 'Séries bônus marcadas agora ainda entram no registro. ' : ''}Descanse bem e hidrate-se.</p>`
+  });
+  ganharXp(bonus + xpTreino);
+  verificarTitulos();
+  vibrar(150);
+}
+
+// Missão PERSONALIZADA (lista fixa com metas, o modo antigo)
+function verificarMissaoPersonalizada() {
   const d = estado.dia;
   if (d.concluida || !estado.missao.length) return;
   const completa = estado.missao.every(i => (d.progresso[i.id] || 0) >= i.meta);
@@ -1156,9 +1626,12 @@ let avisoAberto = false;
 
 // Enfileira um aviso; retorna uma Promise com o valor do botão clicado
 // "classe" (opcional) = classe extra da janela do aviso (ex.: tema-rank-C para a cor do rank)
-function mostrarAviso({ titulo, html, tipo = 'normal', classe = '', botoes = [{ texto: 'OK', valor: true, classe: 'primario' }] }) {
+// "coletar" (opcional) = função que lê campos do aviso ANTES de ele fechar; nesse caso a
+// Promise devolve { valor, dados } (valor = do botão, dados = o que a função leu)
+// "aoAbrir" (opcional) = função chamada com o modal logo depois que o aviso aparece na tela
+function mostrarAviso({ titulo, html, tipo = 'normal', classe = '', botoes = [{ texto: 'OK', valor: true, classe: 'primario' }], coletar = null, aoAbrir = null }) {
   return new Promise(resolver => {
-    filaAvisos.push({ titulo, html, tipo, classe, botoes, resolver });
+    filaAvisos.push({ titulo, html, tipo, classe, botoes, resolver, coletar, aoAbrir });
     proximoAviso();
   });
 }
@@ -1180,11 +1653,14 @@ function proximoAviso() {
   modal.querySelectorAll('button[data-indice]').forEach(botao => {
     botao.addEventListener('click', () => {
       const b = aviso.botoes[Number(botao.dataset.indice)];
+      // Lê os campos do aviso enquanto ele ainda está na tela
+      let dados;
+      if (aviso.coletar) { try { dados = aviso.coletar(modal); } catch (e) { dados = undefined; } }
       overlay.classList.add('oculto');
       overlay.onclick = null;  // desliga o "tocar em qualquer lugar para fechar"
       avisoAberto = false;
       fx('avisoFechado');      // encerra efeitos do aviso (explosão, digitação)
-      aviso.resolver(b.valor);
+      aviso.resolver(aviso.coletar ? { valor: b.valor, dados } : b.valor);
       renderizar();      // atualiza a tela após o aviso
       proximoAviso();    // mostra o próximo, se houver
     });
@@ -1211,6 +1687,138 @@ function proximoAviso() {
   modal.style.animation = '';
   // Efeitos de abertura (digitação do título, glitch, clarão, explosão de nível)
   fx('avisoAberto', modal, aviso);
+  // Ação própria do aviso ao abrir (ex.: focar o campo de repetições, iniciar cronômetro)
+  if (aviso.aoAbrir) { try { aviso.aoAbrir(modal); } catch (e) { console.error('Falha ao abrir aviso:', e); } }
+}
+
+// Janela para digitar/ajustar o valor de uma série (reps, segundos ou minutos), com botões − e + grandes.
+// Devolve Promise: { acao: 'salvar', valor } | { acao: 'desmarcar' } | null (cancelou)
+async function pedirValorSerie(item, indice, atual) {
+  const modo = item.modo;
+  const ehTempoSeg = modo === 'tempo_seg' || modo === 'tempo_seg_lado';
+  const ehMin = modo === 'tempo_min' || modo === 'hiit_min';
+  // Passo dos botões − / +
+  const passo = ehTempoSeg ? 5 : 1;
+  // Texto da unidade embaixo do número
+  const unidade = ehTempoSeg ? (modo === 'tempo_seg_lado' ? 'segundos de cada lado' : 'segundos')
+    : ehMin ? 'minutos' : (modo === 'reps_por_perna' ? 'repetições por perna' : 'repetições');
+  // Valor inicial: o já marcado, o rápido do alvo ou o último usado neste exercício
+  const inicial = atual ?? valorRapido(item) ?? ultimoValorExercicio(item);
+  const rotulo = indice >= item.series ? `Série bônus ${indice + 1}` : `Série ${indice + 1} de ${item.series}`;
+  const botoes = atual != null
+    ? [{ texto: 'Desmarcar', valor: 'desmarcar', classe: 'perigo' }, { texto: 'Cancelar', valor: 'cancelar', classe: 'secundario' }, { texto: 'Salvar', valor: 'salvar', classe: 'primario' }]
+    : [{ texto: 'Cancelar', valor: 'cancelar', classe: 'secundario' }, { texto: 'Confirmar', valor: 'salvar', classe: 'primario' }];
+  const r = await mostrarAviso({
+    titulo: '[REGISTRAR SÉRIE]',
+    html: `<p class="voz">${esc(item.nome)} — ${rotulo}</p>
+           ${item.alvo ? `<p class="suave">Alvo: <b class="alvo-item">${esc(item.alvo)}</b></p>` : ''}
+           <div class="campo-passo">
+             <button class="btn" data-acao="campo-passo" data-delta="${-passo}" aria-label="Diminuir">−</button>
+             <input id="campo-serie" inputmode="decimal" autocomplete="off" value="${inicial != null ? fmtNum(inicial) : ''}" aria-label="${esc(unidade)}">
+             <button class="btn" data-acao="campo-passo" data-delta="${passo}" aria-label="Aumentar">+</button>
+           </div>
+           <p class="suave" style="text-align:center">${esc(unidade)}</p>`,
+    botoes,
+    coletar: modal => { const c = modal.querySelector('#campo-serie'); return c ? c.value : ''; },
+    aoAbrir: modal => {
+      // Sem valor sugerido (ex.: até a falha): já abre o teclado no campo
+      const c = modal.querySelector('#campo-serie');
+      if (c && !c.value) c.focus();
+    }
+  });
+  if (!r || r.valor === 'cancelar') return null;
+  if (r.valor === 'desmarcar') return { acao: 'desmarcar' };
+  const valor = lerNumero(r.dados);
+  if (valor <= 0) {
+    mostrarAviso({ titulo: '[VALOR INVÁLIDO]', tipo: 'alerta', html: `<p>Informe um número maior que zero (${esc(unidade)}).</p>` });
+    return null;
+  }
+  return { acao: 'salvar', valor };
+}
+
+// ---------- Cronômetro (descanso entre séries e HIIT 40s/20s) ----------
+let cronometroAtivo = false; // evita abrir dois cronômetros ao mesmo tempo
+
+// Formata segundos como "M:SS"
+function mmss(seg) {
+  const s = Math.max(0, Math.ceil(seg));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// Abre um cronômetro em janela do sistema.
+// fases = [{ nome, seg, tipo: 'forte' | 'descanso' }]; aoTerminar = chamado só se chegar ao fim.
+// O tempo é calculado pelo relógio (Date.now), então não atrasa se o celular "segurar" o app.
+function abrirCronometro({ titulo, fases, aoTerminar }) {
+  if (cronometroAtivo || !fases.length) return;
+  cronometroAtivo = true;
+  const total = fases.reduce((s, f) => s + f.seg, 0);
+  let inicio = null;      // momento em que a janela apareceu de fato
+  let faseAnterior = -1;  // para vibrar só na troca de fase
+  let terminou = false;
+  let timer = null;
+  // Atualiza o número e o nome da fase na janela
+  const tique = () => {
+    const elTempo = document.getElementById('crono-tempo');
+    if (!elTempo) return; // janela ainda na fila (outro aviso na frente)
+    if (inicio === null) inicio = Date.now();
+    const passado = (Date.now() - inicio) / 1000;
+    // Descobre em que fase estamos
+    let acumulado = 0;
+    let i = 0;
+    while (i < fases.length && passado >= acumulado + fases[i].seg) { acumulado += fases[i].seg; i++; }
+    const elFase = document.getElementById('crono-fase');
+    const elInfo = document.getElementById('crono-info');
+    if (i >= fases.length) {
+      // Fim do cronômetro
+      if (!terminou) {
+        terminou = true;
+        clearInterval(timer);
+        elTempo.textContent = '0:00';
+        if (elFase) { elFase.textContent = 'CONCLUÍDO'; elFase.className = 'crono-fase descanso'; }
+        if (elInfo) elInfo.textContent = 'Toque em Fechar.';
+        vibrar([200, 100, 200, 100, 300]);
+        if (aoTerminar) aoTerminar();
+      }
+      return;
+    }
+    const fase = fases[i];
+    elTempo.textContent = mmss(acumulado + fase.seg - passado);
+    if (i !== faseAnterior) {
+      faseAnterior = i;
+      if (elFase) { elFase.textContent = fase.nome; elFase.className = `crono-fase ${fase.tipo}`; }
+      if (elInfo) elInfo.textContent = `Total restante: ${mmss(total - acumulado)}`;
+      if (i > 0) vibrar(fase.tipo === 'forte' ? [120, 60, 120] : 250);
+    } else if (elInfo) {
+      elInfo.textContent = `Total restante: ${mmss(total - passado)}`;
+    }
+  };
+  mostrarAviso({
+    titulo,
+    html: `<p id="crono-fase" class="crono-fase ${fases[0].tipo}">${esc(fases[0].nome)}</p>
+           <span id="crono-tempo" class="crono-tempo">${mmss(fases[0].seg)}</span>
+           <p id="crono-info" class="crono-info">Total: ${mmss(total)}</p>
+           <p class="suave" style="text-align:center">Deixe a tela ligada. O celular vibra na troca de fase.</p>`,
+    botoes: [{ texto: 'Fechar', valor: true, classe: 'secundario' }],
+    aoAbrir: () => tique()
+  }).then(() => {
+    clearInterval(timer);
+    cronometroAtivo = false;
+  });
+  timer = setInterval(tique, 250);
+}
+
+// Fases do HIIT: N minutos = N rodadas de 40 s forte + 20 s descanso, alternando os exercícios
+function fasesHiit(item) {
+  const minutos = Math.max(1, Math.round(valorRapido(item) || 20));
+  const nomes = String(item.detalhe || '').split(',').map(s => s.trim()).filter(Boolean);
+  const fases = [];
+  for (let r = 0; r < minutos; r++) {
+    const nome = nomes.length ? nomes[r % nomes.length] : 'Forte';
+    fases.push({ nome: `${nome.toUpperCase()} · ${r + 1}/${minutos}`, seg: HIIT_FORTE_SEG, tipo: 'forte' });
+    // Último descanso é dispensado (o bloco termina no último esforço)
+    if (r < minutos - 1) fases.push({ nome: `DESCANSO · próximo: ${(nomes.length ? nomes[(r + 1) % nomes.length] : 'forte')}`, seg: HIIT_DESCANSO_SEG, tipo: 'descanso' });
+  }
+  return fases;
 }
 
 // Pergunta de confirmação (Cancelar / Confirmar) -> Promise<boolean>
@@ -1253,11 +1861,29 @@ function avisosDeAbertura() {
     estado.avisoMissaoVisto = hoje;
     salvar();
     if (estado.dia.concluida) return;
+    const treino = treinoDoDia(hoje);
     if (missaoOpcionalHoje()) {
+      // Domingo (descanso do plano) com atividade leve opcional: mostra o bônus
+      const opcional = estado.modoMissao === 'plano' && !estado.dia.recuperacao && treino.itens.length > 0;
       mostrarAviso({
         titulo: '[DIA DE DESCANSO]',
-        html: `<p class="voz">Hoje não há missão obrigatória.</p><p>A sequência está protegida. Recuperar também é treinar.</p>`
+        html: `<p class="voz">Hoje não há missão obrigatória.</p><p>A sequência está protegida. Recuperar também é treinar.</p>
+               ${opcional ? `<p class="suave">Opcional: ${treino.itens.map(i => esc(i.nome)).join(', ')} → +${BONUS_DESCANSO} XP e conta na sequência.</p>` : ''}`
       });
+    } else if (estado.modoMissao === 'plano') {
+      // Missão = treino do dia do plano
+      const lista = treino.itens.map(i => `<li><b>${esc(i.nome)}</b> — ${esc(textoAlvo(i))}</li>`).join('');
+      mostrarAviso({
+        titulo: '[MISSÃO DIÁRIA DISPONÍVEL]',
+        html: `<p class="voz">${esc(treino.nome)}</p>
+               ${treino.descricao ? `<p class="suave">${esc(treino.descricao)}</p>` : ''}
+               <ul style="margin-left:18px">${lista}</ul>
+               <p class="suave">Recompensa: +${BONUS_MISSAO} XP, sequência mantida e o treino registrado sozinho.</p>`,
+        botoes: [
+          { texto: 'Depois', valor: false, classe: 'secundario' },
+          { texto: 'Ver missão', valor: true, classe: 'primario' }
+        ]
+      }).then(v => { if (v) trocarAba('missao'); });
     } else {
       const lista = estado.missao.map(i => `<li>${esc(i.nome)}: ${fmtNum(i.meta)} ${esc(i.unidade)}</li>`).join('');
       mostrarAviso({
@@ -1311,7 +1937,7 @@ function renderTopo() {
 
 // Destaca a aba ativa e marca a Missão quando há algo pendente
 function renderNav() {
-  const pendente = !!estado.penalidade || (!estado.dia.concluida && !missaoOpcionalHoje() && estado.missao.length > 0);
+  const pendente = !!estado.penalidade || (!estado.dia.concluida && !missaoOpcionalHoje() && temMissaoHoje());
   document.querySelectorAll('#nav button').forEach(b => {
     b.classList.toggle('ativa', b.dataset.aba === abaAtiva);
     const marca = b.querySelector('.marca');
@@ -1373,6 +1999,7 @@ function renderStatus() {
     <div class="janela">
       <div class="janela-titulo">[ HOJE ]</div>
       <p>Missão diária: ${estadoMissao}</p>
+      ${estado.modoMissao === 'plano' ? `<p>Treino de hoje: <b>${esc(treinoDoDia(hoje).nome)}</b></p>` : ''}
       <p>XP de treino hoje: <b>${xpHoje}</b> / ${TETO_XP_TREINO_DIA}</p>
       ${estado.penalidade ? '<p class="voz ruim">[PENALIDADE PENDENTE] veja a aba Missão.</p>' : ''}
       <p class="suave">Treinos registrados: ${estado.treinos.length} · XP total: <span data-contar="xp-total">${j.xpTotal}</span></p>
@@ -1414,22 +2041,12 @@ function renderMissao() {
     </div>`;
   }
 
-  // Janela da missão diária
-  let cabecalho;
-  if (d.concluida) cabecalho = '<p class="voz ok">[MISSÃO CONCLUÍDA] Recompensa recebida.</p>';
-  else if (d.recuperacao) cabecalho = '<p class="voz ouro">[DIA DE RECUPERAÇÃO] Descanse. A sequência está protegida.</p>';
-  else if (ehDiaDescanso(hoje)) cabecalho = '<p class="voz ouro">[DIA DE DESCANSO] Missão opcional hoje.</p>';
-  else cabecalho = `<p class="voz">[MISSÃO DIÁRIA DISPONÍVEL]</p><p class="suave">Conclua todos os itens: +${BONUS_MISSAO} XP e sequência mantida.</p>`;
-
-  html += `<div class="janela">
-    <div class="janela-titulo">[ MISSÃO DIÁRIA ]</div>
-    <p class="suave" style="text-align:center">${esc(formatarData(hoje))}</p>
-    ${cabecalho}
-    ${estado.missao.length ? estado.missao.map(item => cardItem({
-      nome: item.nome, valor: d.progresso[item.id] || 0, meta: item.meta, unidade: item.unidade,
-      passo: passoDoItem(item), acaoMais: 'mis-mais', acaoMenos: 'mis-menos', acaoConcluir: 'mis-concluir', chave: item.id
-    })).join('') : '<p class="vazio">Nenhum item na missão. Configure em Config.</p>'}
-  </div>`;
+  // Janela da missão diária: treino do plano (padrão) ou lista personalizada
+  if (estado.modoMissao === 'plano') {
+    html += janelaMissaoPlano();
+  } else {
+    html += janelaMissaoPersonalizada();
+  }
 
   // Janela do dia de recuperação (só se a missão de hoje ainda é obrigatória)
   if (!d.concluida && !missaoOpcionalHoje()) {
@@ -1443,6 +2060,124 @@ function renderMissao() {
     </div>`;
   }
   document.getElementById('aba-missao').innerHTML = html;
+}
+
+// Etiqueta do tipo de treino (escondida quando repete o nome, ex.: "HIIT + core")
+function tagTipo(treino) {
+  const nome = TIPOS_TREINO[treino.tipo].nome;
+  return nome.toLowerCase() === String(treino.nome).trim().toLowerCase() ? '' : `<span class="tag">${esc(nome)}</span>`;
+}
+
+// Texto do alvo com séries: "4 × 10–12 por perna", "4 voltas (+1 bônus) × 15", "20 min"
+function textoAlvo(item, tipo) {
+  const alvo = item.alvo || MODOS_MEDIDA[item.modo].nome.toLowerCase();
+  if (item.series <= 1 && !item.extra) return alvo;
+  const palavra = tipo === 'circuito' ? (item.series > 1 ? 'voltas' : 'volta') : '';
+  const qtd = palavra ? `${item.series} ${palavra}` : `${item.series}`;
+  return `${qtd}${item.extra ? ` (+${item.extra} bônus)` : ''} × ${alvo}`;
+}
+
+// Janela da missão do PLANO: cada exercício com as séries/voltas tocáveis
+function janelaMissaoPlano() {
+  const d = estado.dia;
+  const hoje = d.data;
+  const treino = treinoDoDia(hoje);
+  const descanso = treino.tipo === 'descanso';
+  // Progresso geral (só séries obrigatórias)
+  const total = treino.itens.reduce((s, it) => s + it.series, 0);
+  const feitas = treino.itens.reduce((s, it) => s + Math.min(it.series, seriesFeitas(it.id)), 0);
+  const pct = total ? Math.min(100, Math.round((feitas / total) * 100)) : 0;
+  // Cabeçalho conforme a situação do dia
+  let cabecalho;
+  if (d.concluida) cabecalho = `<p class="voz ok">[MISSÃO CONCLUÍDA] Recompensa recebida.${d.registroId ? ' Treino registrado no histórico.' : ''}</p>`;
+  else if (d.recuperacao) cabecalho = '<p class="voz ouro">[DIA DE RECUPERAÇÃO] Descanse. A sequência está protegida.</p>';
+  else if (descanso) cabecalho = treino.itens.length
+    ? `<p class="voz ouro">[DIA DE DESCANSO] Missão opcional.</p><p class="suave">Se fizer: +${BONUS_DESCANSO} XP de bônus e conta na sequência.</p>`
+    : '<p class="voz ouro">[DIA DE DESCANSO] Nada obrigatório hoje.</p>';
+  else cabecalho = `<p class="voz">[MISSÃO DIÁRIA DISPONÍVEL]</p><p class="suave">Toque em cada série ao terminar. Tudo marcado: +${BONUS_MISSAO} XP, sequência mantida e treino registrado sozinho.</p>`;
+  // Botão de cronômetro de descanso (força 60 s, circuito 90 s)
+  const botaoDescanso = treino.descansoSeg > 0
+    ? `<button class="btn" data-acao="crono-descanso" data-seg="${treino.descansoSeg}">Cronômetro de descanso (${treino.descansoSeg} s)</button>` : '';
+  // Circuito: linha de voltas que marca todos os exercícios da volta de uma vez
+  let voltas = '';
+  if (treino.tipo === 'circuito' && treino.itens.length) {
+    const maxVoltas = Math.max(...treino.itens.map(it => it.series + it.extra));
+    const obrig = Math.max(...treino.itens.map(it => it.series));
+    const botoes = [];
+    for (let v = 0; v < maxVoltas; v++) {
+      const cabe = treino.itens.filter(it => v < it.series + it.extra);
+      const completa = cabe.length > 0 && cabe.every(it => seriesDoItem(it.id)[v]);
+      botoes.push(`<button class="bolha ${completa ? 'marcada' : ''} ${v >= obrig ? 'bonus' : ''}" data-acao="pl-volta" data-idx="${v}" aria-label="Volta ${v + 1}">
+        <span class="bolha-num">${v + 1}</span><span class="bolha-rot">${completa ? 'feita' : (v >= obrig ? 'bônus' : 'volta')}</span></button>`);
+    }
+    voltas = `<span class="rotulo">Voltas completas (marca todos os exercícios)</span><div class="bolhas">${botoes.join('')}</div>`;
+  }
+  return `<div class="janela">
+    <div class="janela-titulo">[ MISSÃO DIÁRIA ]</div>
+    <p class="suave" style="text-align:center">${esc(formatarData(hoje))}</p>
+    <div class="item-topo"><strong class="nome-treino">${esc(treino.nome)}</strong>${tagTipo(treino)}</div>
+    ${treino.descricao ? `<p class="suave">${esc(treino.descricao)}</p>` : ''}
+    ${cabecalho}
+    ${total ? `<span class="rotulo">Séries — <span class="xp-num">${feitas}</span> / <span class="xp-num">${total}</span></span>
+    <div class="barra"><div class="barra-preench ${feitas >= total ? 'cheia' : ''}" data-fx-barra="missao-plano" style="width:${pct}%"></div></div>` : ''}
+    ${botaoDescanso}
+    ${voltas}
+    ${treino.itens.length ? treino.itens.map(it => cardItemPlano(it, treino.tipo)).join('') : '<p class="vazio">Nenhum exercício neste dia. Edite o plano em Config.</p>'}
+  </div>`;
+}
+
+// Cartão de um exercício do plano: nome, alvo e uma "bolinha" tocável por série/volta
+function cardItemPlano(item, tipo) {
+  const lista = seriesDoItem(item.id);
+  const feitas = seriesFeitas(item.id);
+  const completo = feitas >= item.series;
+  const cat = CATEGORIAS[item.categoria] || CATEGORIAS.core;
+  const unidade = MODOS_MEDIDA[item.modo].unidade;
+  const totalBolhas = item.series + item.extra;
+  let bolhas;
+  if (totalBolhas === 1) {
+    // Exercício de série única (aquecimento, HIIT, caminhada): um botão largo "marcar feito"
+    const s = lista[0];
+    bolhas = `<button class="bolha unica ${s ? 'marcada' : ''}" data-acao="pl-serie" data-item="${esc(item.id)}" data-idx="0">
+      <span class="bolha-num">${s ? '✓ ' + fmtNum(valorDaSerie(s)) : 'Marcar feito'}</span><span class="bolha-rot">${s ? esc(unidade) + ' · toque para ajustar' : esc(item.alvo || '')}</span></button>`;
+  } else {
+    const palavra = tipo === 'circuito' ? 'volta' : 'série';
+    bolhas = Array.from({ length: totalBolhas }, (_, i) => {
+      const s = lista[i];
+      const bonus = i >= item.series;
+      return `<button class="bolha ${s ? 'marcada' : ''} ${bonus ? 'bonus' : ''}" data-acao="pl-serie" data-item="${esc(item.id)}" data-idx="${i}" aria-label="${palavra} ${i + 1}">
+        <span class="bolha-num">${s ? fmtNum(valorDaSerie(s)) : i + 1}</span><span class="bolha-rot">${s ? esc(unidade) : (bonus ? 'bônus' : palavra)}</span></button>`;
+    }).join('');
+  }
+  return `<div class="item-missao ${completo ? 'feito' : ''}" data-fx-item="plano-${esc(item.id)}">
+    ${completo ? '<span class="selo-concluido">[CONCLUÍDO]</span>' : ''}
+    <div class="item-topo"><strong>${esc(item.nome)}</strong><span class="tag">${cat.nome} · ${cat.atributo}</span></div>
+    <p class="alvo-item">${esc(textoAlvo(item, tipo))}</p>
+    ${item.detalhe ? `<p class="suave">${esc(item.detalhe)}</p>` : ''}
+    <div class="bolhas">${bolhas}</div>
+    ${item.modo === 'hiit_min' ? `<button class="btn" data-acao="crono-hiit" data-item="${esc(item.id)}">Cronômetro HIIT ${HIIT_FORTE_SEG}s / ${HIIT_DESCANSO_SEG}s</button>` : ''}
+  </div>`;
+}
+
+// Janela da missão PERSONALIZADA (modo antigo: itens com meta e botões +/–)
+function janelaMissaoPersonalizada() {
+  const d = estado.dia;
+  const hoje = d.data;
+  let cabecalho;
+  if (d.concluida) cabecalho = '<p class="voz ok">[MISSÃO CONCLUÍDA] Recompensa recebida.</p>';
+  else if (d.recuperacao) cabecalho = '<p class="voz ouro">[DIA DE RECUPERAÇÃO] Descanse. A sequência está protegida.</p>';
+  else if (ehDiaDescanso(hoje)) cabecalho = '<p class="voz ouro">[DIA DE DESCANSO] Missão opcional hoje.</p>';
+  else cabecalho = `<p class="voz">[MISSÃO DIÁRIA DISPONÍVEL]</p><p class="suave">Conclua todos os itens: +${BONUS_MISSAO} XP e sequência mantida.</p>`;
+
+  return `<div class="janela">
+    <div class="janela-titulo">[ MISSÃO DIÁRIA ]</div>
+    <p class="suave" style="text-align:center">${esc(formatarData(hoje))}</p>
+    ${cabecalho}
+    ${estado.missao.length ? estado.missao.map(item => cardItem({
+      nome: item.nome, valor: d.progresso[item.id] || 0, meta: item.meta, unidade: item.unidade,
+      passo: passoDoItem(item), acaoMais: 'mis-mais', acaoMenos: 'mis-menos', acaoConcluir: 'mis-concluir', chave: item.id
+    })).join('') : '<p class="vazio">Nenhum item na missão. Configure em Config.</p>'}
+  </div>`;
 }
 
 // Cartão de um item de missão/penalidade com barra e botões grandes
@@ -1468,8 +2203,9 @@ function renderTreino() {
   const r = estado.rascunho;
   const hoje = estado.dia.data;
   const xpHoje = estado.xpTreinoPorDia[hoje] || 0;
-  let html = `<div class="janela">
+  let html = janelaTreinoDeHoje() + `<div class="janela">
     <div class="janela-titulo">[ REGISTRO DE TREINO ]</div>
+    <p class="suave">Para treinos EXTRAS. As séries marcadas na missão já viram registro sozinhas — não registre de novo.</p>
     <p class="suave">XP de treino hoje: <b>${xpHoje}</b> / ${TETO_XP_TREINO_DIA} (teto diário)</p>
     <label class="rotulo" for="novo-ex-nome">Exercício</label>
     <input id="novo-ex-nome" list="lista-exercicios" placeholder="Ex.: Supino reto" autocomplete="off">
@@ -1497,6 +2233,45 @@ function renderTreino() {
     html += '<p class="vazio">Nenhum exercício no treino atual. Adicione o primeiro acima.</p>';
   }
   document.getElementById('aba-treino').innerHTML = html;
+}
+
+// Ordem de exibição da semana: segunda a domingo (índices do Date.getDay())
+const ORDEM_SEMANA = [1, 2, 3, 4, 5, 6, 0];
+
+// Janela [ TREINO DE HOJE ] (topo da aba Treino) com atalho para a missão e a semana inteira
+function janelaTreinoDeHoje() {
+  const hoje = estado.dia.data;
+  const dow = diaDaSemana(hoje);
+  const treino = treinoDoDia(hoje);
+  // Situação da missão de hoje (só no modo plano)
+  let situacao = '';
+  if (estado.modoMissao === 'plano') {
+    if (estado.dia.concluida) situacao = '<p class="voz ok">[CONCLUÍDO] Treino de hoje registrado.</p>';
+    else if (estado.dia.recuperacao) situacao = '<p class="voz ouro">[DIA DE RECUPERAÇÃO]</p>';
+  } else {
+    situacao = '<p class="suave">A missão diária está no modo personalizado (Config). O plano fica só como referência.</p>';
+  }
+  // Lista da semana (aberta pelo botão "Ver semana")
+  const semana = verSemana ? `<div class="semana">${ORDEM_SEMANA.map(i => {
+    const t = estado.plano[i];
+    return `<div class="dia-plano ${i === dow ? 'hoje' : ''}">
+      <div class="item-topo"><b>${DIAS_SEMANA[i]}${i === dow ? ' · HOJE' : ''}</b>${tagTipo(t)}</div>
+      <div>${esc(t.nome)}</div>
+      ${t.itens.length ? `<small>${t.itens.map(it => esc(it.nome)).join(' · ')}</small>` : ''}
+    </div>`;
+  }).join('')}</div>` : '';
+  return `<div class="janela">
+    <div class="janela-titulo">[ TREINO DE HOJE ]</div>
+    <div class="item-topo"><strong class="nome-treino">${esc(treino.nome)}</strong>${tagTipo(treino)}</div>
+    ${treino.descricao ? `<p class="suave">${esc(treino.descricao)}</p>` : ''}
+    ${treino.itens.length ? `<ul class="lista-plano">${treino.itens.map(it => `<li><b>${esc(it.nome)}</b> — <span class="alvo-item">${esc(textoAlvo(it, treino.tipo))}</span></li>`).join('')}</ul>` : '<p class="suave">Sem exercícios hoje.</p>'}
+    ${situacao}
+    <div class="linha-botoes">
+      ${estado.modoMissao === 'plano' ? '<button class="btn primario" data-acao="aba" data-aba="missao">Ir para a missão</button>' : ''}
+      <button class="btn" data-acao="ver-semana">${verSemana ? 'Ocultar semana' : 'Ver semana'}</button>
+    </div>
+    ${semana}
+  </div>`;
 }
 
 // Cartão de um exercício do treino em andamento
@@ -1531,7 +2306,14 @@ function cardExercicio(ex, i) {
 
 // Texto curto de uma série ("10 reps × 40 kg" ou "2 km · 15 min")
 function descreverSerie(s, cardio) {
-  if (cardio) {
+  // Séries da missão do plano: tempo em segundos, HIIT ou minutos sem repetições
+  if (s.seg) return `${fmtNum(s.seg)} s${s.porLado ? ' de cada lado' : ''}`;
+  if (s.hiit) return `${fmtNum(s.min)} min de HIIT`;
+  if (!cardio && s.min && !s.reps) return `${fmtNum(s.min)} min`;
+  // Repetições "por perna": deixa claro que contam as duas pernas
+  if (s.porLado && s.reps) return `${fmtNum(s.reps)} reps por perna${s.kg ? ` × ${fmtNum(s.kg)} kg` : ''}`;
+  // Cardio antigo (km e minutos); cardio com repetições (ex.: mountain climber) cai na regra de reps
+  if (cardio && !s.reps) {
     const partes = [];
     if (s.km) partes.push(`${fmtNum(s.km)} km`);
     if (s.min) partes.push(`${fmtNum(s.min)} min`);
@@ -1543,6 +2325,7 @@ function descreverSerie(s, cardio) {
 // Sugestões de nomes: lista comum + exercícios já usados no histórico
 function nomesSugeridos() {
   const nomes = new Set(SUGESTOES.map(s => s.nome));
+  for (const dia of estado.plano) for (const it of dia.itens) nomes.add(it.nome); // exercícios do plano
   for (const t of estado.treinos) for (const ex of t.exercicios) nomes.add(ex.nome);
   return [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
@@ -1554,6 +2337,11 @@ function categoriaSugerida(nome) {
   for (let t = estado.treinos.length - 1; t >= 0; t--) {
     const ex = estado.treinos[t].exercicios.find(e => e.nome.toLowerCase() === alvo);
     if (ex) return ex.categoria;
+  }
+  // Exercícios do plano semanal (categoria definida no plano)
+  for (const dia of estado.plano) {
+    const it = dia.itens.find(x => x.nome.toLowerCase() === alvo);
+    if (it) return it.categoria;
   }
   const s = SUGESTOES.find(x => x.nome.toLowerCase() === alvo);
   return s ? s.categoria : null;
@@ -1583,6 +2371,7 @@ function renderHistorico() {
     const atr = Object.entries(t.atributos || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ');
     return `<div class="registro">
       <div class="item-topo"><strong>${esc(formatarData(t.data))}</strong><span class="suave">${esc(t.hora || '')}</span></div>
+      ${t.origem === 'missao' ? `<p class="voz ok">Missão · ${esc(t.nomeTreino || 'treino do plano')}</p>` : ''}
       <p><span class="voz">+${t.xp} XP</span> ${atr ? `<span class="suave">${atr}</span>` : ''}</p>
       <ul>${t.exercicios.map(ex => `<li><b>${esc(ex.nome)}</b>: ${ex.series.map(s => descreverSerie(s, ex.categoria === 'cardio')).join(', ')}</li>`).join('')}</ul>
       <button class="btn-mini perigo" data-acao="hist-excluir" data-id="${esc(t.id)}">excluir</button>
@@ -1606,6 +2395,17 @@ function renderConfig() {
 
     <div class="janela">
       <div class="janela-titulo">[ MISSÃO DIÁRIA ]</div>
+      <p class="suave">Plano semanal: a missão de cada dia é o treino do plano. Personalizada: uma lista fixa de metas, igual todos os dias.</p>
+      <div class="opcoes-2">
+        <button class="dia-btn ${estado.modoMissao === 'plano' ? 'ativo' : ''}" data-acao="cfg-modo-missao" data-modo="plano">Plano semanal</button>
+        <button class="dia-btn ${estado.modoMissao === 'personalizada' ? 'ativo' : ''}" data-acao="cfg-modo-missao" data-modo="personalizada">Personalizada</button>
+      </div>
+    </div>
+
+    ${janelaEditorPlano()}
+
+    ${estado.modoMissao === 'personalizada' ? `<div class="janela">
+      <div class="janela-titulo">[ MISSÃO PERSONALIZADA ]</div>
       <p class="suave">Nome · meta · unidade (ex.: reps, km, min, seg)</p>
       <div id="editor-missao">
         ${itens.map((it, i) => `
@@ -1623,15 +2423,7 @@ function renderConfig() {
         <button class="btn primario" data-acao="cfg-mis-salvar">Salvar missão</button>
       </div>
       ${bufferMissao ? '<p class="voz ouro">[ALTERAÇÕES NÃO SALVAS]</p>' : ''}
-    </div>
-
-    <div class="janela">
-      <div class="janela-titulo">[ DIAS DE DESCANSO ]</div>
-      <p class="suave">Nesses dias a missão é opcional e a sequência não quebra.</p>
-      <div class="dias-semana">
-        ${DIAS_SEMANA.map((nome, i) => `<button class="dia-btn ${estado.descanso.includes(i) ? 'ativo' : ''}" data-acao="cfg-descanso" data-dia="${i}">${nome}</button>`).join('')}
-      </div>
-    </div>
+    </div>` : ''}
 
     <div class="janela">
       <div class="janela-titulo">[ EFEITOS VISUAIS ]</div>
@@ -1656,7 +2448,10 @@ function renderConfig() {
       <div class="janela-titulo">[ REGRAS DO SISTEMA ]</div>
       <p class="suave">XP para o próximo nível = 100 × nível^1,5.</p>
       <p class="suave">Missão diária completa = +${BONUS_MISSAO} XP. Penalidade cumprida = +${XP_PENALIDADE} XP.</p>
-      <p class="suave">Treino: cada série de força vale reps × (1 + kg/20) pontos; cardio vale km × 30 + minutos. XP = pontos ÷ ${DIVISOR_XP}, com teto de ${TETO_XP_TREINO_DIA} XP de treino por dia.</p>
+      <p class="suave">Dia de descanso = dia do plano com tipo Descanso: missão opcional e a sequência não quebra. Se fizer a atividade leve do dia (ex.: caminhada) = +${BONUS_DESCANSO} XP e conta na sequência.</p>
+      <p class="suave">Treino: cada série de força vale reps × (1 + kg/20) pontos (peso corporal = 0 kg; "por perna" conta as duas pernas: reps × 2); cardio vale km × 30 + minutos.</p>
+      <p class="suave">Por tempo: prancha e afins = segundos ÷ ${SEGUNDOS_POR_PONTO} ("de cada lado" conta os dois lados); caminhada, aquecimento e alongamento = 1 ponto por minuto; HIIT ${HIIT_FORTE_SEG}s/${HIIT_DESCANSO_SEG}s = minutos × ${HIIT_FORTE_SEG} ÷ ${SEGUNDOS_POR_PONTO} (≈ 13 pontos por minuto, só o tempo forte conta).</p>
+      <p class="suave">XP = pontos ÷ ${DIVISOR_XP}, com teto de ${TETO_XP_TREINO_DIA} XP de treino por dia. As séries marcadas na missão viram registro de treino automático (mesma fórmula e mesmo teto).</p>
       <p class="suave">Atributos: cada exercício dá +1 a cada 100 pontos (mínimo 1) ao seu atributo; +1 RES a cada 300 pontos do treino.</p>
       <p class="suave">Rank: E (1–9), D (10–19), C (20–34), B (35–49), A (50–69), S (70+).</p>
     </div>
@@ -1665,6 +2460,131 @@ function renderConfig() {
       <div class="janela-titulo">[ ZONA DE PERIGO ]</div>
       <button class="btn perigo" data-acao="cfg-apagar">Apagar tudo</button>
     </div>`;
+}
+
+// Dia aberto no editor do plano (padrão: hoje)
+function diaDoEditor() {
+  return diaEditorPlano === null ? diaDaSemana(estado.dia.data) : diaEditorPlano;
+}
+
+// Opções <option> de um seletor a partir de um objeto { chave: { nome } }
+function opcoesSelect(mapa, atual, sufixo) {
+  return Object.entries(mapa).map(([k, v]) =>
+    `<option value="${k}" ${k === atual ? 'selected' : ''}>${esc(v.nome)}${sufixo ? sufixo(v) : ''}</option>`).join('');
+}
+
+// Janela [ PLANO SEMANAL ]: escolhe o dia e edita nome, tipo, descrição e exercícios
+function janelaEditorPlano() {
+  const dia = diaDoEditor();
+  const hojeDow = diaDaSemana(estado.dia.data);
+  // Usa a edição em andamento (se for deste dia) ou uma cópia do plano salvo
+  const dados = (bufferPlano && bufferPlano.dia === dia) ? bufferPlano.dados : JSON.parse(JSON.stringify(estado.plano[dia]));
+  const descansos = descansoDoPlano(estado.plano).map(i => DIAS_SEMANA[i]).join(', ') || 'nenhum';
+  return `<div class="janela">
+    <div class="janela-titulo">[ PLANO SEMANAL ]</div>
+    <p class="suave">Escolha o dia para editar. Dias de descanso = dias com tipo Descanso (agora: ${esc(descansos)}): missão opcional e a sequência não quebra.</p>
+    <div class="dias-semana">
+      ${ORDEM_SEMANA.map(i => `<button class="dia-btn ${i === dia ? 'ativo' : ''}" data-acao="pl-ed-dia" data-dia="${i}" aria-label="${DIAS_SEMANA[i]}${i === hojeDow ? ' (hoje)' : ''}">${DIAS_SEMANA[i]}${i === hojeDow ? '•' : ''}</button>`).join('')}
+    </div>
+    <div id="editor-plano" data-dia="${dia}">
+      <label class="rotulo" for="pl-nome">Nome do treino (${DIAS_SEMANA[dia]})</label>
+      <input id="pl-nome" data-pl="nome" maxlength="40" value="${esc(dados.nome)}">
+      <div class="grade-2">
+        <div><label class="rotulo" for="pl-tipo">Tipo</label><select id="pl-tipo" data-pl="tipo">${opcoesSelect(TIPOS_TREINO, dados.tipo)}</select></div>
+        <div><label class="rotulo" for="pl-desc-seg">Descanso (s)</label><input id="pl-desc-seg" data-pl="descansoSeg" inputmode="numeric" value="${fmtNum(dados.descansoSeg)}"></div>
+      </div>
+      <label class="rotulo" for="pl-descricao">Descrição curta</label>
+      <input id="pl-descricao" data-pl="descricao" maxlength="160" value="${esc(dados.descricao)}" placeholder="Ex.: 4 séries · 60 s de descanso">
+      <span class="rotulo">Exercícios (${dados.itens.length})</span>
+      ${dados.itens.map((it, i) => `
+        <div class="ed-item" data-id="${esc(it.id)}">
+          <div class="ed-item-topo">
+            <b>${i + 1}.</b>
+            <div class="acoes">
+              <button class="btn-mini" data-acao="pl-ed-mover" data-i="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+              <button class="btn-mini" data-acao="pl-ed-mover" data-i="${i}" data-dir="1" ${i === dados.itens.length - 1 ? 'disabled' : ''} aria-label="Descer">↓</button>
+              <button class="btn-mini perigo" data-acao="pl-ed-remover" data-i="${i}">remover</button>
+            </div>
+          </div>
+          <label class="rotulo">Nome</label>
+          <input data-it="nome" maxlength="50" value="${esc(it.nome)}" placeholder="Ex.: Flexão" list="lista-exercicios-plano">
+          <div class="grade-2">
+            <div><label class="rotulo">Categoria</label><select data-it="categoria">${opcoesSelect(CATEGORIAS, it.categoria, c => ` (${c.atributo})`)}</select></div>
+            <div><label class="rotulo">Medida</label><select data-it="modo">${opcoesSelect(MODOS_MEDIDA, it.modo)}</select></div>
+          </div>
+          <label class="rotulo">Alvo (texto)</label>
+          <input data-it="alvo" maxlength="40" value="${esc(it.alvo)}" placeholder="Ex.: 10–12 por perna">
+          <div class="grade-2">
+            <div><label class="rotulo">Séries/voltas</label><input data-it="series" inputmode="numeric" value="${esc(it.series)}"></div>
+            <div><label class="rotulo">Bônus (opcional)</label><input data-it="extra" inputmode="numeric" value="${esc(it.extra)}"></div>
+          </div>
+          <label class="rotulo">Detalhe (opcional)</label>
+          <input data-it="detalhe" maxlength="120" value="${esc(it.detalhe)}" placeholder="Ex.: exercícios do HIIT separados por vírgula">
+        </div>`).join('')}
+    </div>
+    <datalist id="lista-exercicios-plano">${nomesSugeridos().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <p class="suave">O número do alvo (o maior, ex.: "10–12" → 12) é o valor de 1 toque na missão. "Até a falha" sempre pede o número.</p>
+    <button class="btn" data-acao="pl-ed-add">+ Adicionar exercício</button>
+    <div class="linha-botoes">
+      <button class="btn secundario" data-acao="pl-ed-descartar" ${bufferPlano ? '' : 'disabled'}>Descartar</button>
+      <button class="btn primario" data-acao="pl-ed-salvar">Salvar ${DIAS_SEMANA[dia]}</button>
+    </div>
+    ${bufferPlano ? '<p class="voz ouro">[ALTERAÇÕES NÃO SALVAS]</p>' : ''}
+    <button class="btn perigo" data-acao="pl-restaurar">Restaurar plano padrão (semana toda)</button>
+  </div>`;
+}
+
+// Lê o editor do plano como está na tela (textos crus; a validação acontece ao salvar)
+function lerEditorPlano() {
+  const raiz = document.getElementById('editor-plano');
+  if (!raiz) return bufferPlano;
+  const campo = sel => { const el = raiz.querySelector(sel); return el ? el.value : ''; };
+  return {
+    dia: Number(raiz.dataset.dia),
+    dados: {
+      nome: campo('[data-pl="nome"]'),
+      tipo: campo('[data-pl="tipo"]'),
+      descansoSeg: campo('[data-pl="descansoSeg"]'),
+      descricao: campo('[data-pl="descricao"]'),
+      itens: [...raiz.querySelectorAll('.ed-item')].map(bloco => {
+        const v = s => { const el = bloco.querySelector(`[data-it="${s}"]`); return el ? el.value : ''; };
+        return { id: bloco.dataset.id || novoId(), nome: v('nome'), categoria: v('categoria'), modo: v('modo'), alvo: v('alvo'), series: v('series'), extra: v('extra'), detalhe: v('detalhe') };
+      })
+    }
+  };
+}
+
+// Valida o dia lido do editor. Devolve { erro } ou { dia } já limpo
+function validarDiaEditor(bruto) {
+  if (!String(bruto.nome || '').trim()) return { erro: 'Dê um nome ao treino do dia.' };
+  if (!TIPOS_TREINO[bruto.tipo]) return { erro: 'Escolha um tipo de treino válido.' };
+  const desc = String(bruto.descansoSeg ?? '').trim();
+  if (desc && (!/^\d+$/.test(desc) || Number(desc) > 600)) return { erro: 'Descanso deve ser um número de 0 a 600 segundos.' };
+  if (bruto.itens.length > 15) return { erro: 'No máximo 15 exercícios por dia.' };
+  for (let i = 0; i < bruto.itens.length; i++) {
+    const it = bruto.itens[i];
+    const n = i + 1;
+    if (!String(it.nome || '').trim()) return { erro: `O exercício ${n} precisa de um nome.` };
+    const series = String(it.series ?? '').trim();
+    if (!/^\d+$/.test(series) || Number(series) < 1 || Number(series) > 10) return { erro: `Exercício ${n} (${it.nome}): séries/voltas deve ser um número inteiro de 1 a 10.` };
+    const extra = String(it.extra ?? '').trim();
+    if (extra && (!/^\d+$/.test(extra) || Number(extra) > 5)) return { erro: `Exercício ${n} (${it.nome}): bônus deve ser de 0 a 5.` };
+    if (!CATEGORIAS[it.categoria] || !MODOS_MEDIDA[it.modo]) return { erro: `Exercício ${n}: escolha categoria e medida.` };
+  }
+  if (bruto.tipo !== 'descanso' && !bruto.itens.length) return { erro: 'Um dia de treino precisa de pelo menos 1 exercício (ou mude o tipo para Descanso).' };
+  return { dia: limparDiaPlano({ ...bruto, descansoSeg: desc || 0, itens: bruto.itens.map(it => ({ ...it, extra: String(it.extra ?? '').trim() || 0 })) }) };
+}
+
+// Depois de mudar o plano: espelha os descansos e revê a missão de hoje
+function aposMudarPlano() {
+  estado.descanso = descansoDoPlano(estado.plano);
+  // Missão de hoje já concluída: o registro de treino fica como está (nada é recalculado)
+  if (estado.dia.concluida) return;
+  // Tira séries marcadas hoje de exercícios que não existem mais no treino de hoje
+  const ids = new Set(treinoDoDia(estado.dia.data).itens.map(it => it.id));
+  for (const id of Object.keys(estado.dia.series)) if (!ids.has(id)) delete estado.dia.series[id];
+  // O treino de hoje pode ter ficado completo com a mudança (ex.: removeu um exercício)
+  verificarMissao();
 }
 
 // Lê as linhas do editor de missão (para não perder o que foi digitado)
@@ -1886,14 +2806,182 @@ const ACOES = {
     renderizar();
     mostrarAviso({ titulo: '[MISSÃO ATUALIZADA]', html: `<p>${estado.missao.length} item(ns) na missão diária.</p>` });
   },
-  'cfg-descanso': el => {
-    // Guarda o que foi digitado no editor de missão antes de redesenhar
-    if (bufferMissao || document.getElementById('editor-missao')) bufferMissao = bufferMissao ? lerEditorMissao() : null;
-    const dia = Number(el.dataset.dia);
-    if (estado.descanso.includes(dia)) estado.descanso = estado.descanso.filter(d => d !== dia);
-    else estado.descanso.push(dia);
-    estado.descanso.sort();
+  // Escolhe o tipo de missão diária: plano semanal ou lista personalizada
+  'cfg-modo-missao': el => {
+    const modo = el.dataset.modo;
+    if (modo !== 'plano' && modo !== 'personalizada') return;
+    if (modo === estado.modoMissao) return;
+    estado.modoMissao = modo;
+    bufferMissao = null;
+    verificarMissao(); // o progresso do novo modo pode já estar completo
     salvar();
+    renderizar();
+  },
+
+  // ----- Editor do plano semanal -----
+  // Troca o dia aberto no editor (pergunta antes de descartar alterações não salvas)
+  'pl-ed-dia': async el => {
+    const dia = Number(el.dataset.dia);
+    if (dia === diaDoEditor()) return;
+    if (bufferPlano) {
+      bufferPlano = lerEditorPlano();
+      const ok = await confirmar('[ALTERAÇÕES NÃO SALVAS]', `Descartar as mudanças de ${DIAS_SEMANA[bufferPlano.dia]} e abrir ${DIAS_SEMANA[dia]}?`, 'Descartar');
+      if (!ok) return;
+    }
+    bufferPlano = null;
+    diaEditorPlano = dia;
+    renderizar();
+  },
+  // Adiciona um exercício em branco ao dia em edição
+  'pl-ed-add': () => {
+    bufferPlano = lerEditorPlano();
+    bufferPlano.dados.itens.push({ id: novoId(), nome: '', categoria: 'core', modo: 'reps', alvo: '', series: '3', extra: '0', detalhe: '' });
+    renderizar();
+    // Foca o nome do exercício novo
+    const blocos = document.querySelectorAll('#editor-plano .ed-item');
+    const ultimo = blocos[blocos.length - 1];
+    if (ultimo) {
+      ultimo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const nome = ultimo.querySelector('[data-it="nome"]');
+      if (nome) nome.focus();
+    }
+  },
+  // Remove um exercício do dia em edição (só vale depois de salvar)
+  'pl-ed-remover': el => {
+    bufferPlano = lerEditorPlano();
+    bufferPlano.dados.itens.splice(Number(el.dataset.i), 1);
+    renderizar();
+  },
+  // Sobe/desce um exercício na lista
+  'pl-ed-mover': el => {
+    bufferPlano = lerEditorPlano();
+    const itens = bufferPlano.dados.itens;
+    const i = Number(el.dataset.i);
+    const j = i + Number(el.dataset.dir);
+    if (j < 0 || j >= itens.length) return;
+    [itens[i], itens[j]] = [itens[j], itens[i]];
+    renderizar();
+  },
+  // Descarta as alterações do dia em edição
+  'pl-ed-descartar': () => {
+    bufferPlano = null;
+    renderizar();
+  },
+  // Valida e salva o dia em edição no plano
+  'pl-ed-salvar': () => {
+    const lido = lerEditorPlano();
+    if (!lido) return;
+    const r = validarDiaEditor(lido.dados);
+    if (r.erro) {
+      bufferPlano = lido; // mantém o que foi digitado
+      mostrarAviso({ titulo: '[DADOS INVÁLIDOS]', tipo: 'alerta', html: `<p>${esc(r.erro)}</p>` });
+      return;
+    }
+    estado.plano[lido.dia] = r.dia;
+    bufferPlano = null;
+    aposMudarPlano();
+    salvar();
+    renderizar();
+    mostrarAviso({ titulo: '[PLANO ATUALIZADO]', html: `<p>${DIAS_SEMANA[lido.dia]}: <b>${esc(r.dia.nome)}</b> (${esc(TIPOS_TREINO[r.dia.tipo].nome)}, ${r.dia.itens.length} exercício(s)).</p>` });
+  },
+  // Volta o plano da semana inteira ao padrão
+  'pl-restaurar': async () => {
+    if (bufferPlano) bufferPlano = lerEditorPlano();
+    const ok = await confirmar('[RESTAURAR PLANO PADRÃO]', 'Trocar o plano da semana inteira pelo plano padrão (Força A/B, HIIT + core, recuperação ativa, circuito, descanso no domingo)? XP, histórico e sequência não mudam.', 'Restaurar');
+    if (!ok) return;
+    estado.plano = planoPadrao();
+    bufferPlano = null;
+    aposMudarPlano();
+    salvar();
+    renderizar();
+    mostrarAviso({ titulo: '[PLANO RESTAURADO]', html: '<p>O plano semanal padrão está ativo.</p>' });
+  },
+
+  // ----- Missão do plano -----
+  // Toque numa série: não marcada = marca com o valor do alvo (1 toque) ou pede o número;
+  // já marcada = abre a janela para ajustar o valor ou desmarcar
+  'pl-serie': async el => {
+    const treino = treinoDoDia(estado.dia.data);
+    const item = treino.itens.find(it => it.id === el.dataset.item);
+    const indice = Number(el.dataset.idx);
+    if (!item || !(indice >= 0)) return;
+    const atual = seriesDoItem(item.id)[indice] || null;
+    if (!atual) {
+      const rapido = valorRapido(item);
+      if (rapido != null) {
+        gravarSerie(item, indice, rapido);
+        vibrar(30);
+        aposMudarSeries();
+        return;
+      }
+    }
+    const r = await pedirValorSerie(item, indice, atual ? valorDaSerie(atual) : null);
+    if (!r) return;
+    // O dia pode ter virado enquanto a janela estava aberta: só grava se o exercício ainda é de hoje
+    const aindaHoje = treinoDoDia(estado.dia.data).itens.find(it => it.id === item.id);
+    if (!aindaHoje) return;
+    gravarSerie(aindaHoje, indice, r.acao === 'desmarcar' ? null : r.valor);
+    vibrar(30);
+    aposMudarSeries();
+  },
+  // Circuito: marca a volta inteira (todos os exercícios) ou, se já completa, pergunta se desmarca
+  'pl-volta': async el => {
+    const treino = treinoDoDia(estado.dia.data);
+    const v = Number(el.dataset.idx);
+    const cabe = treino.itens.filter(it => v < it.series + it.extra);
+    if (!cabe.length) return;
+    const completa = cabe.every(it => seriesDoItem(it.id)[v]);
+    if (completa) {
+      const ok = await confirmar('[DESMARCAR VOLTA]', `Desmarcar a volta ${v + 1} de todos os exercícios?`, 'Desmarcar');
+      if (!ok) return;
+      for (const it of cabe) gravarSerie(it, v, null);
+    } else {
+      const pulados = [];
+      for (const it of cabe) {
+        if (seriesDoItem(it.id)[v]) continue;
+        const rapido = valorRapido(it);
+        if (rapido != null) gravarSerie(it, v, rapido);
+        else pulados.push(it.nome); // "até a falha" precisa do número: marca no próprio exercício
+      }
+      vibrar(40);
+      if (pulados.length) mostrarAviso({ titulo: '[FALTA O NÚMERO]', html: `<p>Marque no próprio exercício (precisa digitar as repetições): ${esc(pulados.join(', '))}.</p>` });
+    }
+    aposMudarSeries();
+  },
+  // Botões − / + da janela de registrar série
+  'campo-passo': el => {
+    const campo = document.getElementById('campo-serie');
+    if (!campo) return;
+    const novo = Math.max(0, lerNumero(campo.value) + Number(el.dataset.delta));
+    campo.value = fmtNum(Math.round(novo * 10) / 10);
+  },
+  // Cronômetro de descanso entre séries/voltas
+  'crono-descanso': el => {
+    const seg = Math.max(5, Number(el.dataset.seg) || 60);
+    abrirCronometro({ titulo: '[DESCANSO]', fases: [{ nome: 'DESCANSO', seg, tipo: 'descanso' }] });
+  },
+  // Cronômetro do HIIT (40 s forte / 20 s descanso); ao terminar marca o bloco como feito
+  'crono-hiit': el => {
+    const item = treinoDoDia(estado.dia.data).itens.find(it => it.id === el.dataset.item);
+    if (!item) return;
+    const id = item.id;
+    abrirCronometro({
+      titulo: '[HIIT]',
+      fases: fasesHiit(item),
+      aoTerminar: () => {
+        const atual = treinoDoDia(estado.dia.data).itens.find(it => it.id === id);
+        if (!atual || seriesDoItem(id)[0]) return; // já marcado ou o dia virou
+        gravarSerie(atual, 0, valorRapido(atual) || 20);
+        salvar();
+        // A recompensa/registro acontece quando a janela do cronômetro fechar (aviso na fila)
+        if (estado.dia.concluida) sincronizarRegistroMissao(); else verificarMissao();
+        salvar();
+      }
+    });
+  },
+  // Abre/fecha a lista da semana na aba Treino
+  'ver-semana': () => {
+    verSemana = !verSemana;
     renderizar();
   },
   // Escolhe o modo de efeitos visuais (Completo / Leve / Desligado)
@@ -1946,6 +3034,8 @@ const ACOES = {
     localStorage.removeItem(CHAVE_ARMAZENAMENTO);
     estado = estadoPadrao();
     bufferMissao = null;
+    bufferPlano = null;
+    diaEditorPlano = null;
     salvar();
     aplicarEfeitos();    // volta ao modo de efeitos padrão
     trocarAba('status');
@@ -1998,12 +3088,8 @@ function salvarTreino() {
   treino.pontos = Math.round(calc.pontosTotal);
   treino.xp = calc.xp;
   treino.atributos = calc.atributos;
-  // Registra no histórico e aplica os ganhos
-  estado.treinos.push(treino);
-  estado.xpTreinoPorDia[hoje] = (estado.xpTreinoPorDia[hoje] || 0) + calc.xp;
-  for (const [k, v] of Object.entries(calc.atributos)) estado.jogador.atributos[k] = (Number(estado.jogador.atributos[k]) || 0) + v;
-  estado.estatisticas.treinosSalvos++;
-  estado.estatisticas.kmTotal += kmDoTreino(treino);
+  // Registra no histórico e aplica os ganhos (mesma função usada pelo registro automático da missão)
+  aplicarGanhosTreino(treino, calc);
   estado.rascunho = null;
   // Aviso de recompensa primeiro, depois nível e títulos
   const atr = Object.entries(calc.atributos).filter(([, v]) => v > 0).map(([k, v]) => `${k} +${v}`).join(' · ') || 'nenhum';
@@ -2047,13 +3133,28 @@ document.addEventListener('input', evento => {
     const cat = categoriaSugerida(el.value);
     if (cat) document.getElementById('novo-ex-cat').value = cat;
   }
+  // Editor do plano: guarda o que foi digitado para não perder ao redesenhar a tela
+  if (el.closest && el.closest('#editor-plano')) {
+    bufferPlano = lerEditorPlano();
+    // Nome de exercício conhecido: sugere a categoria certa
+    if (el.dataset.it === 'nome') {
+      const cat = categoriaSugerida(el.value);
+      const seletor = el.closest('.ed-item').querySelector('[data-it="categoria"]');
+      if (cat && seletor) { seletor.value = cat; bufferPlano = lerEditorPlano(); }
+    }
+  }
 });
 
-// Enter no campo de exercício adiciona o exercício
+// Enter no campo de exercício adiciona o exercício; Enter no campo da série confirma
 document.addEventListener('keydown', evento => {
   if (evento.key === 'Enter' && evento.target.id === 'novo-ex-nome') {
     evento.preventDefault();
     ACOES['ex-adicionar']();
+  } else if (evento.key === 'Enter' && evento.target.id === 'campo-serie') {
+    evento.preventDefault();
+    // O último botão da janela é sempre o de confirmar/salvar
+    const botoes = document.querySelectorAll('#modal button[data-indice]');
+    if (botoes.length) botoes[botoes.length - 1].click();
   }
 });
 
