@@ -2,7 +2,7 @@
 
 // Versão do cache. AUMENTE este número (v1 -> v2 -> v3...) a cada atualização do app,
 // assim o celular descarta os arquivos antigos e baixa os novos.
-const VERSAO_CACHE = 'sistema-treino-v3';
+const VERSAO_CACHE = 'sistema-treino-v4';
 
 // Prefixo comum dos caches deste app (usado para limpar apenas os caches dele)
 const PREFIXO_CACHE = 'sistema-treino-';
@@ -17,7 +17,12 @@ const ARQUIVOS_PRECACHE = [
   './manifest.json',
   './icone.svg',
   './icone-192.png',
-  './icone-512.png'
+  './icone-512.png',
+  // Fontes futuristas locais (Orbitron variável e Rajdhani 500/600/700), para funcionar offline
+  './fontes/orbitron.woff2',
+  './fontes/rajdhani-500.woff2',
+  './fontes/rajdhani-600.woff2',
+  './fontes/rajdhani-700.woff2'
 ];
 
 // INSTALL: roda quando o service worker é instalado pela primeira vez (ou em nova versão)

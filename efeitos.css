@@ -477,7 +477,8 @@ html[data-efeitos="completo"] #modal.fx-nivel .nivel-anim {
 .dica-fechar {
   text-align: center;
   color: var(--suave);
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: .1em;
   margin-top: 8px;
 }

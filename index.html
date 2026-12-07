@@ -20,6 +20,42 @@
 <title>SISTEMA DE TREINO</title>
 <style>
 /* ==========================================================
+   0. FONTES FUTURISTAS (arquivos locais, funcionam offline)
+   Caminhos RELATIVOS: o site fica numa subpasta (/GYNLEVING/).
+   font-display: swap = mostra o texto com a fonte reserva e troca quando carregar.
+   ========================================================== */
+/* Orbitron (títulos, números, siglas): fonte VARIÁVEL, um arquivo cobre os pesos 400 a 900 */
+@font-face {
+  font-family: 'Orbitron';
+  src: url('fontes/orbitron.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* Rajdhani (textos, botões, campos): um arquivo para cada peso */
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('fontes/rajdhani-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('fontes/rajdhani-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('fontes/rajdhani-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==========================================================
    1. VARIÁVEIS DE COR E BASE
    ========================================================== */
 :root {
@@ -32,15 +68,19 @@
   --ok: #35e08a;               /* verde de sucesso */
   --alerta: #ff5a6a;           /* vermelho de alerta/penalidade */
   --ouro: #ffd36a;             /* dourado de destaque */
+  /* Fonte "de sistema" (títulos, números, siglas) e fonte de texto (corpo), com reservas */
+  --fonte-sistema: 'Orbitron', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fonte-texto: 'Rajdhani', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
 }
 /* Reset simples para todos os elementos */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-/* Corpo da página: fonte do sistema, fundo escuro */
+/* Corpo da página: fonte de texto (Rajdhani, é mais "baixa" -> tamanho base maior), fundo escuro */
 html, body {
   background: var(--fundo);
   color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
+  font-family: var(--fonte-texto);
+  font-weight: 500;
+  font-size: 18px;
   -webkit-tap-highlight-color: transparent;
 }
 /* Leve "grade" de fundo para dar clima de interface de sistema */
@@ -63,13 +103,14 @@ body {
   padding: 10px 0 6px;
 }
 #topo .logo {
+  font-family: var(--fonte-sistema); /* título do topo em Orbitron */
   font-weight: 800;
-  letter-spacing: .25em;
+  letter-spacing: .18em;
   color: var(--borda);
   text-shadow: 0 0 10px var(--brilho);
-  font-size: 18px;
+  font-size: 17px;
 }
-#topo .sub { color: var(--suave); font-size: 13px; margin-top: 4px; }
+#topo .sub { color: var(--suave); font-size: 15px; font-weight: 600; margin-top: 4px; }
 
 /* ==========================================================
    3. JANELAS DO SISTEMA (caixas com borda azul brilhante)
@@ -91,20 +132,23 @@ body {
 /* Título da janela no formato [ TÍTULO ] */
 .janela-titulo {
   text-align: center;
-  font-weight: 800;
-  letter-spacing: .18em;
+  font-family: var(--fonte-sistema); /* títulos [ STATUS ] etc. em Orbitron */
+  font-weight: 700;
+  letter-spacing: .12em;
   color: var(--borda);
   text-shadow: 0 0 8px var(--brilho);
   margin-bottom: 12px;
-  font-size: 15px;
+  font-size: 14px;
 }
 .janela.alerta .janela-titulo { color: var(--alerta); text-shadow: 0 0 8px rgba(255,90,106,.6); }
 /* Mensagem em "voz de sistema" */
 .voz {
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: var(--fonte-sistema); /* antes monoespaçada; agora Orbitron */
   color: var(--borda);
-  font-weight: 700;
-  letter-spacing: .05em;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: .06em;
+  line-height: 1.5;
   margin: 6px 0;
 }
 .voz.ok { color: var(--ok); }
@@ -114,8 +158,8 @@ body {
 /* ==========================================================
    4. TEXTOS AUXILIARES
    ========================================================== */
-.rotulo { color: var(--suave); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; display: block; margin: 10px 0 4px; }
-.suave { color: var(--suave); font-size: 14px; }
+.rotulo { color: var(--suave); font-size: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; display: block; margin: 10px 0 4px; }
+.suave { color: var(--suave); font-size: 16px; }
 .destaque { color: var(--ouro); font-weight: 700; }
 .vazio { color: var(--suave); text-align: center; padding: 18px 0; }
 .aviso-saude {
@@ -123,7 +167,7 @@ body {
   padding: 8px 10px;
   margin: 10px 0;
   background: rgba(255,211,106,.07);
-  font-size: 14px;
+  font-size: 16px;
 }
 p { margin: 6px 0; line-height: 1.4; }
 
@@ -138,8 +182,10 @@ p { margin: 6px 0; line-height: 1.4; }
   border: 1px solid var(--borda);
   background: rgba(47,140,255,.15);
   color: var(--texto);
-  font-size: 18px;
+  font-family: inherit;       /* botões não herdam a fonte sozinhos */
+  font-size: 19px;
   font-weight: 700;
+  letter-spacing: .02em;
   border-radius: 6px;
   cursor: pointer;
   touch-action: manipulation; /* evita zoom por toque duplo */
@@ -153,7 +199,7 @@ p { margin: 6px 0; line-height: 1.4; }
 .btn.ok { border-color: var(--ok); background: rgba(53,224,138,.15); color: #d6ffe9; box-shadow: 0 0 8px rgba(53,224,138,.3); }
 /* Linha com vários botões lado a lado */
 .linha-botoes { display: flex; gap: 8px; }
-.linha-botoes .btn { flex: 1; }
+.linha-botoes .btn { flex: 1; font-size: 17px; padding: 0 6px; } /* botões lado a lado: texto menor para não quebrar linha */
 /* Botão pequeno (remover, editar) */
 .btn-mini {
   min-width: 44px;
@@ -162,7 +208,9 @@ p { margin: 6px 0; line-height: 1.4; }
   background: transparent;
   color: var(--suave);
   border-radius: 6px;
-  font-size: 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
   padding: 0 10px;
   cursor: pointer;
   touch-action: manipulation;
@@ -180,7 +228,9 @@ input, select {
   border: 1px solid #284a7a;
   border-radius: 6px;
   padding: 0 12px;
-  font-size: 17px;
+  font-family: inherit;       /* campos não herdam a fonte sozinhos */
+  font-weight: 500;
+  font-size: 19px;            /* maior que 16px: o iPhone não dá zoom ao focar */
 }
 input:focus, select:focus { outline: none; border-color: var(--borda); box-shadow: 0 0 8px var(--brilho); }
 
@@ -189,9 +239,9 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
    ========================================================== */
 .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .caixa-valor { text-align: center; border: 1px solid #1d3a66; border-radius: 6px; padding: 8px; }
-.valor-grande { font-size: 34px; font-weight: 800; display: block; text-shadow: 0 0 10px var(--brilho); }
+.valor-grande { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 800; display: block; text-shadow: 0 0 10px var(--brilho); }
 .linha-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.linha-nome strong { font-size: 20px; }
+.linha-nome strong { font-size: 22px; }
 /* Cores de cada rank */
 .rank-E { color: #9aa7b8; }
 .rank-D { color: #35e08a; }
@@ -206,10 +256,10 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 /* Grade de atributos */
 .atributos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .atributo { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; }
-.atributo b { font-size: 22px; color: var(--borda); }
-.atributo small { display: block; color: var(--suave); font-size: 12px; }
+.atributo b { font-family: var(--fonte-sistema); font-variant-numeric: tabular-nums; font-size: 22px; letter-spacing: .04em; color: var(--borda); }
+.atributo small { display: block; color: var(--suave); font-size: 14px; }
 /* Lista de títulos */
-.titulo-item { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 14px; }
+.titulo-item { padding: 6px 0; border-bottom: 1px dashed #1d3a66; font-size: 16px; }
 .titulo-item.bloqueado { opacity: .45; }
 
 /* ==========================================================
@@ -218,7 +268,7 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 .item-missao { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; }
 .item-missao.feito { border-color: var(--ok); box-shadow: 0 0 8px rgba(53,224,138,.3); }
 .item-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.item-topo strong { font-size: 18px; }
+.item-topo strong { font-size: 20px; }
 .item-missao .linha-botoes .btn { min-height: 52px; margin-top: 6px; }
 
 /* ==========================================================
@@ -226,21 +276,21 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
    ========================================================== */
 .card-ex { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 12px 0; }
 .card-ex-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.tag { font-size: 12px; color: var(--suave); border: 1px solid #284a7a; border-radius: 10px; padding: 2px 8px; }
+.tag { font-size: 14px; font-weight: 600; color: var(--suave); border: 1px solid #284a7a; border-radius: 10px; padding: 2px 8px; }
 .lista-series { list-style: none; margin: 8px 0; }
 .lista-series li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #1d3a66; }
 .campos-serie { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.campos-serie label { font-size: 12px; color: var(--suave); }
+.campos-serie label { font-size: 14px; font-weight: 600; color: var(--suave); }
 .registro { border: 1px solid #1d3a66; border-radius: 6px; padding: 10px; margin: 10px 0; }
-.registro ul { margin: 6px 0 6px 18px; font-size: 14px; }
+.registro ul { margin: 6px 0 6px 18px; font-size: 16px; }
 
 /* ==========================================================
    10. CONFIGURAÇÕES
    ========================================================== */
 .linha-edicao { display: grid; grid-template-columns: 1fr 70px 70px 44px; gap: 6px; margin: 6px 0; align-items: center; }
-.linha-edicao input { padding: 0 8px; font-size: 15px; }
+.linha-edicao input { padding: 0 6px; font-size: 16px; } /* >=16px: sem zoom no iPhone */
 .dias-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.dia-btn { min-height: 48px; border: 1px solid #284a7a; background: transparent; color: var(--suave); border-radius: 6px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.dia-btn { min-height: 48px; border: 1px solid #284a7a; background: transparent; color: var(--suave); border-radius: 6px; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .dia-btn.ativo { border-color: var(--ouro); color: var(--ouro); box-shadow: 0 0 8px rgba(255,211,106,.35); }
 
 /* ==========================================================
@@ -264,9 +314,11 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   background: transparent;
   border: none;
   color: var(--suave);
-  font-size: 12px;
+  font-family: var(--fonte-sistema); /* rótulos das abas em Orbitron (pequeno, em maiúsculas) */
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: .04em;
+  text-transform: uppercase;
   cursor: pointer;
   position: relative;
   touch-action: manipulation;
@@ -301,7 +353,9 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
 /* Número gigante da subida de nível */
 .nivel-anim {
   text-align: center;
-  font-size: 88px;
+  font-family: var(--fonte-sistema);
+  font-variant-numeric: tabular-nums;
+  font-size: 80px;
   font-weight: 900;
   color: var(--ouro);
   text-shadow: 0 0 18px rgba(255,211,106,.8), 0 0 40px rgba(47,140,255,.6);
@@ -331,7 +385,9 @@ input:focus, select:focus { outline: none; border-color: var(--borda); box-shado
   color: var(--ok);
   border: 1px solid var(--ok);
   border-radius: 4px;
-  font: 700 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: var(--fonte-sistema); /* antes monoespaçada; agora Orbitron */
+  font-size: 10px;
+  font-weight: 700;
   letter-spacing: .08em;
   line-height: 16px;
 }
